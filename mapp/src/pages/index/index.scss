@@ -1,0 +1,428 @@
+$paper: #fbf5ec;
+$ink: #413024;
+$edge: #d9cfc1;
+$cloth: #ddcbb2;
+$focus: #925b36;
+$muted: #756456;
+$night: #101722;
+$night-card: #1b2430;
+$night-edge: #2a3646;
+$night-ink: #ecdfd0;
+$night-muted: #8e8172;
+$night-focus: #d8b98d;
+
+.page {
+  min-height: 100vh;
+  overflow: hidden;
+  padding: 20rpx 20rpx calc(20rpx + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  // 竖屏时整块内容在屏幕里垂直居中
+  justify-content: center;
+  gap: 16rpx;
+  background: $paper;
+  color: $ink;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.page.night {
+  background: $night;
+  color: $night-ink;
+}
+
+.playfield {
+  position: relative;
+  width: 100%;
+  height: 0;
+  padding-bottom: 61.63%;
+  border-radius: 26rpx;
+  overflow: hidden;
+  background: $cloth;
+}
+
+.page.night .playfield {
+  background: $night-card;
+}
+
+.scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.veil {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24rpx;
+  padding: 32rpx;
+  background: rgba(251, 245, 236, 0.9);
+}
+
+.page.night .veil {
+  background: rgba(27, 36, 48, 0.9);
+}
+
+.veil-text {
+  font-size: 26rpx;
+  line-height: 1.6;
+  text-align: center;
+  color: $muted;
+}
+
+.page.night .veil-text {
+  color: $night-ink;
+}
+
+.retry {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10rpx;
+  padding: 14rpx 36rpx;
+  border-radius: 999rpx;
+  background: $focus;
+  color: #fdf8f1;
+  font-size: 26rpx;
+}
+
+.retry-icon {
+  width: 34rpx;
+  height: 34rpx;
+}
+
+.side {
+  display: contents;
+}
+
+.chips {
+  width: 100%;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.chips-track {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 4rpx 0;
+}
+
+.chip {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  width: 132rpx;
+  padding: 12rpx 0 10rpx;
+  margin-right: 12rpx;
+  border-radius: 22rpx;
+  border: 2rpx solid transparent;
+  background: #f3ebdd;
+
+  &.on {
+    border-color: $focus;
+    background: #f7efe2;
+  }
+}
+
+.page.night .chip {
+  background: $night-card;
+  border-color: $night-edge;
+
+  &.on {
+    border-color: $night-focus;
+    background: #24303f;
+  }
+}
+
+.chip-image {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 50%;
+  background: #e7ddcd;
+}
+
+.chip-label {
+  font-size: 20rpx;
+  line-height: 1.2;
+  color: $muted;
+}
+
+.page.night .chip-label {
+  color: #cfc2b2;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.action {
+  flex: none;
+  padding: 14rpx 26rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid $edge;
+  background: #f3ebdd;
+  font-size: 26rpx;
+  color: $ink;
+
+  &.on {
+    background: $focus;
+    border-color: $focus;
+    color: #fdf8f1;
+  }
+}
+
+.page.night .action {
+  background: $night-card;
+  border-color: $night-edge;
+  color: $night-ink;
+
+  &.on {
+    background: $night-focus;
+    border-color: $night-focus;
+    color: $night;
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+// 工具组：与网页版 .tools 一样，是面板的定位锚点
+.tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  z-index: 7;
+}
+
+.round {
+  width: 68rpx;
+  height: 68rpx;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(251, 245, 236, 0.86);
+  border: 2rpx solid $edge;
+
+  &.on {
+    background: $focus;
+    border-color: $focus;
+  }
+}
+
+.page.night .round {
+  background: $night-card;
+  border-color: $night-edge;
+
+  &.on {
+    background: $night-focus;
+    border-color: $night-focus;
+  }
+}
+
+.icon {
+  width: 46rpx;
+  height: 46rpx;
+}
+
+// 点面板外面关闭用的透明遮罩
+.mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+}
+
+// 与网页版 #proportions-panel 一致：从「体格」按钮上方弹出
+.shape-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12rpx);
+  z-index: 6;
+  width: 528rpx;
+  max-width: calc(100vw - 40rpx);
+  padding: 14rpx 18rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  background: rgba(251, 245, 236, 0.98);
+  border: 2rpx solid $edge;
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 36rpx rgba(33, 23, 12, 0.14);
+}
+
+.page.night .shape-panel {
+  background: rgba(27, 36, 48, 0.98);
+  border-color: $night-edge;
+  box-shadow: 0 8rpx 36rpx rgba(0, 0, 0, 0.4);
+}
+
+.shape-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.shape-icon {
+  flex: none;
+  width: 64rpx;
+  height: 64rpx;
+}
+
+.shape-slider-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.shape-slider {
+  width: 100%;
+  margin: 0;
+}
+
+// 滑杆中点的小刻度（网页版 .proportion-row::after）
+.shape-tick {
+  position: absolute;
+  left: 50%;
+  bottom: 4rpx;
+  width: 4rpx;
+  height: 10rpx;
+  margin-left: -2rpx;
+  border-radius: 2rpx;
+  background: $muted;
+  pointer-events: none;
+}
+
+.page.night .shape-tick {
+  background: $night-muted;
+}
+
+.hint {
+  flex: none;
+  text-align: center;
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: $muted;
+}
+
+.page.night .hint {
+  color: $night-muted;
+}
+
+.credit {
+  align-self: center;
+  font-size: 22rpx;
+  color: $muted;
+  opacity: 0.8;
+}
+
+.page.night .credit {
+  color: $night-muted;
+}
+
+/* 横屏（pageOrientation: auto）：画布占满左侧，控制区收成右侧一列。
+   右侧一列的尺寸由 index.tsx 按 1vh 的像素值内联给出（不依赖 rpx 基准）。 */
+.page.wide {
+  min-height: 0;
+  height: 100vh;
+  padding-right: calc(20rpx + env(safe-area-inset-right));
+  flex-direction: row;
+  align-items: stretch;
+  justify-content: center;
+  column-gap: 20rpx;
+
+  // 与网页版横屏一致：2:1 舞台，按高度撑满后居中
+  .playfield {
+    flex: none;
+    width: min(calc(200vh - 40rpx), calc(100% - 44vh - 20rpx));
+    height: 0;
+    padding-bottom: 50%;
+    align-self: center;
+  }
+
+  .side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .chips-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+  }
+
+  // 横屏高度有限，头像收成纯图标
+  .chip {
+    margin: 0;
+    gap: 0;
+  }
+
+  .chip-label {
+    display: none;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    min-height: 0;
+    justify-content: center;
+  }
+
+  .spacer {
+    display: none;
+  }
+
+  .tools {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .shape-panel {
+    padding: 1.4vh 1.8vh;
+    gap: 0.8vh;
+    border-radius: 3vh;
+  }
+
+  .shape-row {
+    gap: 0.6vh;
+  }
+
+  .shape-slider-wrap {
+    height: 3.4vh;
+  }
+
+  .shape-tick {
+    bottom: 0;
+    width: 0.4vh;
+    height: 1vh;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .credit {
+    align-self: center;
+  }
+}

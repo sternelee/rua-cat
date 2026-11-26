@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.DS_Store
+# 由 scripts/build-assets.mjs 从 ../src/assets.js 生成
+src/assets/
+.swc
