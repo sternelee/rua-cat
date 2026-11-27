@@ -1,0 +1,28 @@
+/*
+ * Animation math helpers used by the cat engine.
+ */
+
+export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+/** Frame-rate independent exponential approach: from `cur` towards `target`. */
+export const damp = (cur, target, dt, tau) => cur + -(target - cur) * Math.expm1(-dt / tau);
+
+/** Damped spring integrated with small fixed substeps. */
+export class Spring {
+  constructor(hz, damp) {
+    this.hz = hz;
+    this.damp = damp;
+    this.x = 0;
+    this.v = 0;
+  }
+  step(target, dt) {
+    const steps = Math.max(1, Math.ceil(240 * dt));
+    const n = dt / steps;
+    const r = 2 * Math.PI * this.hz;
+    for (let i = 0; i < steps; i++) {
+      this.v += (r * r * (target - this.x) - 2 * r * this.damp * this.v) * n;
+      this.x += this.v * n;
+    }
+    return this.x;
+  }
+}

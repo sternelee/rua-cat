@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, Image, ScrollView, Slider, Text, View } from '@tarojs/components'
-import type { CSSProperties } from 'react'
 import Taro, {
   useDidHide,
   useDidShow,
@@ -10,6 +9,7 @@ import Taro, {
 import { createScene } from '../../engine/scene'
 import { probeCompositing } from '../../engine/platform'
 import { CATS, iconPath } from '../../engine/manifest'
+import { safeInset, goHome, css } from '../../utils/inset'
 import './index.scss'
 
 /** 与网页版 proportions.js 一致的档位 */
@@ -26,26 +26,6 @@ type Saved = {
   size?: number
   width?: number
   moonlit?: boolean
-}
-
-/** 自定义导航栏：避开胶囊按钮与刘海 */
-function safeInset() {
-  try {
-    const info = Taro.getSystemInfoSync()
-    const menu = Taro.getMenuButtonBoundingClientRect?.()
-    const bar = menu
-      ? menu.bottom + (menu.top - (info.statusBarHeight ?? menu.top))
-      : (info.statusBarHeight ?? 20) + 44
-    return {
-      top: bar,
-      landscape: info.windowWidth > info.windowHeight,
-      right: info.windowWidth - (menu?.left ?? info.windowWidth),
-      // 1vh 对应的 px，横屏时用它给右侧一列定尺寸（见 wideStyle）
-      vh: info.windowHeight / 100,
-    }
-  } catch {
-    return { top: 64, landscape: false, right: 0, vh: 4 }
-  }
 }
 
 function restore(): Saved {
@@ -103,8 +83,8 @@ export default function Index() {
       typeof touch.force === 'number' && touch.force > 0 ? touch.force : null
     if (typeof clientX === 'number' && typeof clientY === 'number')
       return {
-        x: clientX - rect.left,
-        y: clientY - rect.top,
+        x: clientX - rect.current.left,
+        y: clientY - rect.current.top,
         touch: true as const,
         force,
       }
@@ -113,33 +93,33 @@ export default function Index() {
     return null
   }, [])
 
+  /** 量画布：小程序用 selector query 的 size/rect；H5 只返回 node，改量 DOM */
+  const measure = useCallback(async () => {
+    const field = await new Promise<any>((resolve) => {
+      Taro.createSelectorQuery()
+        .select('#scene')
+        .fields({ node: true, size: true, rect: true })
+        .exec((result) => resolve(result?.[0]))
+    })
+    const element = field?.node
+    let width = field?.width,
+      height = field?.height,
+      left = field?.left,
+      top = field?.top
+    if ((!width || !height) && typeof element?.getBoundingClientRect === 'function') {
+      const box = element.getBoundingClientRect()
+      width = box.width
+      height = box.height
+      left = box.left
+      top = box.top
+    }
+    return { element, width, height, left, top }
+  }, [])
+
   useEffect(() => {
     let disposed = false
     let scene: Scene | null = null
     setStatus('loading')
-
-    /** 量画布：小程序用 selector query 的 size/rect；H5 只返回 node，改量 DOM */
-    const measure = async () => {
-      const field = await new Promise<any>((resolve) => {
-        Taro.createSelectorQuery()
-          .select('#scene')
-          .fields({ node: true, size: true, rect: true })
-          .exec((result) => resolve(result?.[0]))
-      })
-      const element = field?.node
-      let width = field?.width,
-        height = field?.height,
-        left = field?.left,
-        top = field?.top
-      if ((!width || !height) && typeof element?.getBoundingClientRect === 'function') {
-        const box = element.getBoundingClientRect()
-        width = box.width
-        height = box.height
-        left = box.left
-        top = box.top
-      }
-      return { element, width, height, left, top }
-    }
 
     const boot = async () => {
       const field = await measure()
@@ -206,7 +186,24 @@ export default function Index() {
   }))
   useShareTimeline(() => ({ title: '撸猫模拟器' }))
 
-  useDidShow(() => sceneRef.current?.setPaused(false))
+  // 页面整体垂直居中，提示文字换行数变化、面板开合都会让画布上下移动；
+  // 触摸坐标用的是缓存的位置，所以这些状态变化后要重新量一次
+  useEffect(() => {
+    const update = () =>
+      measure().then((field) => {
+        if (!field.width) return
+        rect.current = { left: field.left ?? 0, top: field.top ?? 0 }
+      })
+    const timer = setTimeout(update, 50)
+    return () => clearTimeout(timer)
+  }, [measure, status, notice, showShape, moonlit, inset])
+
+  useDidShow(() => {
+    sceneRef.current?.setPaused(false)
+    measure().then((field) => {
+      if (field.width) rect.current = { left: field.left ?? 0, top: field.top ?? 0 }
+    })
+  })
   useDidHide(() => {
     sceneRef.current?.setPaused(true)
     persist()
@@ -293,22 +290,22 @@ export default function Index() {
   }
 
   // 横屏时右侧一列按 1vh 的像素值定尺寸，不依赖 rpx 基准
-  const wide = (...values: Array<[string, number]>): CSSProperties =>
-    Object.fromEntries(
-      values
-        .filter(([, n]) => inset.landscape && n > 0)
-        .map(([key, n]) => [key, `${n * inset.vh}px`]),
+  const wide = (...values: Array<[string, number]>): string =>
+    css(
+      inset.landscape
+        ? Object.fromEntries(
+            values
+              .filter(([, n]) => n > 0)
+              .map(([key, n]) => [key, `${n * inset.vh}px`]),
+          )
+        : {},
     )
 
   const roundStyle = wide(['width', 7], ['height', 7])
   const iconStyle = wide(['width', 3.7], ['height', 3.7])
   // 横屏时面板宽度跟着高度走，避免盖住整个画布
-  const panelStyle = inset.landscape
-    ? ({ width: `${Math.min(inset.vh * 60, 240)}px` } as CSSProperties)
-    : undefined
-  const iconBoxStyle = inset.landscape
-    ? ({ width: `${inset.vh * 3.4}px`, height: `${inset.vh * 3.4}px` } as CSSProperties)
-    : undefined
+  const panelStyle = wide(['width', Math.min(inset.vh * 60, 240) / inset.vh])
+  const iconBoxStyle = wide(['width', 3.4], ['height', 3.4])
   const tone = moonlit ? 'light' : 'dark'
   // 按钮按下时的底色：浅色主题是深棕，夜间是浅杏色
   const onTone = moonlit ? 'dark' : 'paper'
@@ -316,12 +313,12 @@ export default function Index() {
     <View
       key={cat.id}
       className={`chip${cat.id === selected ? ' on' : ''}`}
-      style={wide(['width', 12], ['height', 12], ['padding', 0.9], ['borderRadius', 2])}
+      style={wide(['width', 10.5], ['height', 10.5], ['padding', 0.8], ['borderRadius', 2])}
       onClick={() => pickCat(cat.id)}
     >
       <Image
         className="chip-image"
-        style={wide(['width', 10.2], ['height', 10.2])}
+        style={wide(['width', 8.9], ['height', 8.9])}
         src={`/assets/thumb/${cat.id}.webp`}
         mode="aspectFill"
       />
@@ -332,14 +329,27 @@ export default function Index() {
   return (
     <View
       className={`page${moonlit ? ' night' : ''}${inset.landscape ? ' wide' : ''}`}
-      style={{ paddingTop: `${inset.top + 8}px` }}
+      style={css({ paddingTop: `${inset.top + 8}px` })}
     >
+      <View
+        className="rua-back"
+        style={css({ ...(inset.landscape ? { width: `${7 * inset.vh}px`, height: `${7 * inset.vh}px` } : {}), top: `${inset.top + 8}px` })}
+        ariaLabel="返回"
+        onClick={goHome}
+      >
+        <Image
+          className="icon"
+          style={iconStyle}
+          src={iconPath('back', tone)}
+          mode="aspectFit"
+        />
+      </View>
       <View className="playfield">
         <Canvas
           id="scene"
           canvasId="scene"
           type="2d"
-          className="scene"
+          className="rua-scene"
           disableScroll
           onTouchStart={(event) => {
             const point = localPoint(event)
@@ -377,7 +387,7 @@ export default function Index() {
 
       <View className="side" style={wide(['width', 40], ['gap', 1.6])}>
       {inset.landscape ? (
-        <View className="chips chips-grid" style={wide(['gap', 1.5])}>
+        <View className="chips chips-grid" style={wide(['gap', 1.2])}>
           {chips}
         </View>
       ) : (
@@ -402,7 +412,7 @@ export default function Index() {
           <Text>尾巴</Text>
         </View>
         <View className="spacer" />
-        <View className="tools" style={wide(['gap', 1.4])}>
+        <View className="rua-tools" style={wide(['gap', 1.4])}>
           {/* 点面板外面关闭（对应网页版的 closeOutside） */}
           {showShape && (
             <View className="mask" onClick={() => setShowShape(false)} />
@@ -521,13 +531,13 @@ export default function Index() {
           </View>
         </View>
       </View>
-      <Text className="hint">
+      <Text className="rua-hint">
         {notice || '用手指在猫身上滑动来抚摸，向右拉动可以拽尾巴。'}
       </Text>
+        <Text className="credit" style={wide(['fontSize', 1.9])}>
+          @zubububu
+        </Text>
       </View>
-      <Text className="credit" style={wide(['fontSize', 1.9])}>
-        @zubububu
-      </Text>
     </View>
   )
 }

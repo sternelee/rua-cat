@@ -44,7 +44,7 @@ $night-focus: #d8b98d;
   background: $night-card;
 }
 
-.scene {
+.rua-scene {
   position: absolute;
   top: 0;
   left: 0;
@@ -102,6 +102,27 @@ $night-focus: #d8b98d;
 
 .side {
   display: contents;
+}
+
+// 左上角返回主页（自定义导航栏没有系统返回键）
+.rua-back {
+  position: fixed;
+  left: 20rpx;
+  z-index: 8;
+  width: 68rpx;
+  height: 68rpx;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(251, 245, 236, 0.86);
+  border: 2rpx solid $edge;
+}
+
+.page.night .rua-back {
+  background: $night-card;
+  border-color: $night-edge;
 }
 
 .chips {
@@ -201,7 +222,7 @@ $night-focus: #d8b98d;
 }
 
 // 工具组：与网页版 .tools 一样，是面板的定位锚点
-.tools {
+.rua-tools {
   position: relative;
   display: flex;
   align-items: center;
@@ -316,15 +337,17 @@ $night-focus: #d8b98d;
   background: $night-muted;
 }
 
-.hint {
+.rua-hint {
   flex: none;
+  // 固定两行高：提示文字从操作说明换成「已选择〇〇」时不让页面重新居中
+  min-height: calc(22rpx * 1.4 * 2);
   text-align: center;
   font-size: 22rpx;
   line-height: 1.4;
   color: $muted;
 }
 
-.page.night .hint {
+.page.night .rua-hint {
   color: $night-muted;
 }
 
@@ -393,7 +416,7 @@ $night-focus: #d8b98d;
     display: none;
   }
 
-  .tools {
+  .rua-tools {
     width: 100%;
     justify-content: center;
   }
@@ -418,7 +441,7 @@ $night-focus: #d8b98d;
     height: 1vh;
   }
 
-  .hint {
+  .rua-hint {
     display: none;
   }
 

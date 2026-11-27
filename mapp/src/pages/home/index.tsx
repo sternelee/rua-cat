@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react'
+import { Image, Text, View } from '@tarojs/components'
+import Taro, { useShareAppMessage } from '@tarojs/taro'
+import { safeInset, css } from '../../utils/inset'
+import './index.scss'
+
+type Entry = {
+  id: 'rua' | 'spcat'
+  title: string
+  subtitle: string
+  image: string
+  dark?: boolean
+}
+
+const ENTRIES: Entry[] = [
+  {
+    id: 'rua',
+    title: '撸猫模拟器',
+    subtitle: '抚摸 13 只猫，拽尾巴，听呼噜声',
+    image: '/assets/kuro.webp',
+  },
+  {
+    id: 'spcat',
+    title: '红薯猫',
+    subtitle: '摸猫、偷红薯、拖拽喂食、排行榜',
+    image: '/assets/entry/spcat.webp',
+  },
+]
+
+const URLS: Record<Entry['id'], string> = {
+  rua: '/pages/index/index',
+  spcat: '/pages/spcat/index',
+}
+
+export default function Home() {
+  const [inset, setInset] = useState(() => safeInset())
+  const [busy, setBusy] = useState<Entry['id'] | null>(null)
+
+  useEffect(() => {
+    const onResize = () => setInset(safeInset())
+    Taro.onWindowResize(onResize)
+    return () => Taro.offWindowResize(() => {})
+  }, [])
+
+  useShareAppMessage(() => ({
+    title: '撸猫 · 红薯猫',
+    path: '/pages/home/index',
+  }))
+
+  const enter = async (entry: Entry) => {
+    if (busy) return
+    setBusy(entry.id)
+    try {
+      await Taro.navigateTo({ url: URLS[entry.id] })
+    } finally {
+      setTimeout(() => setBusy(null), 400)
+    }
+  }
+
+  return (
+    <View
+      className="home"
+      style={css({
+        paddingTop: `${inset.top + 12}px`,
+        paddingRight: `${Math.max(inset.right, 0) / 2}px`,
+      })}
+    >
+      <View className="home-header">
+        <Text className="home-title">今天想撸哪只猫？</Text>
+      </View>
+
+      <View className="home-list">
+        {ENTRIES.map((entry) => (
+          <View
+            key={entry.id}
+            className={`home-card home-card-${entry.id}`}
+            onClick={() => enter(entry)}
+          >
+            <View className="home-art">
+              <Image className="home-image" src={entry.image} mode="aspectFit" />
+            </View>
+            <View className="home-text">
+              <Text className="home-name">{entry.title}</Text>
+              <Text className="home-desc">{entry.subtitle}</Text>
+            </View>
+            <Text className="home-arrow">›</Text>
+          </View>
+        ))}
+      </View>
+
+      <Text className="home-foot">
+        撸猫模拟器 @zubububu · 红薯猫 spcat.xyz 复刻
+      </Text>
+    </View>
+  )
+}

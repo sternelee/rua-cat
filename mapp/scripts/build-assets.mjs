@@ -162,6 +162,10 @@ const icons = {
     svg: stroke('<path d="M20 10a8 8 0 1 0-1.5 7M20 4v6h-6"/>'),
     size: 48,
   },
+  back: {
+    svg: stroke('<path d="M15 5l-7 7 7 7"/>'),
+    size: 48,
+  },
 };
 // 网页版的配色：浅色主题 ink / 深色主题 ink / 按钮按下时的 paper
 const tones = {

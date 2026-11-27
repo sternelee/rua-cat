@@ -1,0 +1,15 @@
+{
+  "name": "rua-cat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "撸猫模拟器网页版 + 微信小程序版（含红薯猫）；红薯猫网页版与后端在 src/spcat",
+  "scripts": {
+    "start": "node src/spcat/server.js",
+    "test": "node --test",
+    "test:spcat": "node src/spcat/test/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

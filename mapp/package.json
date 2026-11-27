@@ -10,15 +10,15 @@
     "framework": "React"
   },
   "scripts": {
-    "build:weapp": "npm run assets && taro build --type weapp",
-    "build:swan": "npm run assets && taro build --type swan",
-    "build:alipay": "npm run assets && taro build --type alipay",
-    "build:tt": "npm run assets && taro build --type tt",
-    "build:h5": "npm run assets && taro build --type h5",
+    "build:weapp": "npm run assets && taro build --type weapp && node scripts/postbuild.mjs",
+    "build:swan": "npm run assets && taro build --type swan && node scripts/postbuild.mjs",
+    "build:alipay": "npm run assets && taro build --type alipay && node scripts/postbuild.mjs",
+    "build:tt": "npm run assets && taro build --type tt && node scripts/postbuild.mjs",
+    "build:h5": "npm run assets && taro build --type h5 && node scripts/postbuild.mjs",
     "build:rn": "taro build --type rn",
-    "build:qq": "npm run assets && taro build --type qq",
-    "build:jd": "npm run assets && taro build --type jd",
-    "build:quickapp": "taro build --type quickapp",
+    "build:qq": "npm run assets && taro build --type qq && node scripts/postbuild.mjs",
+    "build:jd": "npm run assets && taro build --type jd && node scripts/postbuild.mjs",
+    "build:quickapp": "taro build --type quickapp && node scripts/postbuild.mjs",
     "dev:weapp": "npm run build:weapp -- --watch",
     "dev:swan": "npm run build:swan -- --watch",
     "dev:alipay": "npm run build:alipay -- --watch",
@@ -28,7 +28,8 @@
     "dev:qq": "npm run build:qq -- --watch",
     "dev:jd": "npm run build:jd -- --watch",
     "dev:quickapp": "npm run build:quickapp -- --watch",
-    "assets": "node scripts/build-assets.mjs"
+    "assets": "node scripts/build-assets.mjs",
+    "postbuild": "node scripts/postbuild.mjs"
   },
   "browserslist": [
     "defaults and fully supports es6-module",

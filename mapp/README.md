@@ -1,55 +1,63 @@
 # rua-cat 小程序版（Taro + React）
 
-网页版 `../index.html` 的微信小程序移植。渲染算法与交互手感尽量与网页版逐行一致，
-差异都在平台边界上：画布、图片、音频、指针事件。
+一个包里装了两只猫，主界面两个入口：
+
+| 入口 | 页面 | 来源 |
+| --- | --- | --- |
+| 撸猫模拟器 | `pages/index` | 本仓库网页版 `../index.html` 的移植，渲染引擎逐行一致 |
+| 红薯猫 | `pages/spcat` | spcat.xyz 复刻项目的小程序版，并入前在独立仓库，代码原样迁移，只改了引用路径 |
 
 ## 运行
 
 ```bash
 pnpm install
-pnpm assets          # 把 ../src/assets.js 里的 AVIF 转成 WebP（产物在 src/assets/）
+pnpm assets          # 把 ../src/assets.js 里的 AVIF 转成 WebP，并生成界面图标
 pnpm dev:weapp       # 输出到 dist/，用微信开发者工具导入 mapp/dist
-pnpm build:h5        # 浏览器版，方便快速验证渲染（dist/index.html）
+pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页依赖小程序 canvas，H5 跑不起来）
 ```
 
 微信开发者工具：导入项目选中 `mapp/dist`，AppID 可用测试号。
-`dist/assets/` 由构建自动拷贝，无需手动处理。
+`dist/assets/` 由构建脚本自动拷贝（`scripts/postbuild.mjs`），无需手动处理。
+
+**红薯猫需要后端**：猫模型、贴图、排行榜、账号都走仓库 `src/spcat/server.js`
+（在仓库根目录 `npm start`，默认 http://localhost:3000）。地址在 `src/spcat/config.ts`
+的 `API_BASE` 里改；`project.config.json` 已设 `urlCheck: false`，开发者工具可直接请求 localhost；
+真机调试改成电脑的局域网 IP，生产必须是 HTTPS 并配置到 request 合法域名。
 
 ## 结构
 
 ```
 src/
-├── engine/                  # 从网页版 src/ 移植来的渲染内核
+├── pages/
+│   ├── home/                # 主界面：两个入口卡片
+│   ├── index/               # 撸猫模拟器：Canvas + 猫咪选择 + 体格面板 + 声音/月光/自动抚摸
+│   └── spcat/               # 红薯猫主页面（从 spcat/mapp 迁入）
+├── engine/                  # 撸猫渲染内核（从网页版 src/ 移植）
 │   ├── scene.js             # 场景编排（原 main.js）：输入路由、物理、渲染循环
 │   ├── platform.js          # 小程序适配：离屏画布、图片、模糊、启动自检（platform.h5.js 为浏览器版）
 │   ├── blur.js              # 纯 JS 盒式模糊（小程序没有 ctx.filter）
-│   ├── photos.js            # 按名载入猫/房间/手的贴图
-│   ├── audio.js             # 呼噜声：同一套 DSP，小程序端出 WAV 交给 InnerAudioContext
-│   ├── moonlight.js         # 月光
+│   ├── photos.js / audio.js / moonlight.js
 │   ├── manifest.js          # 由 scripts/build-assets.mjs 生成
-│   ├── cats/                # 毛发形变、尾巴、胡须层（几乎原样复制）
-│   └── hands/               # 手部姿态、接触阴影（几乎原样复制）
-├── assets/                  # 27 张 WebP + 13 张头像（构建产物，约 1 MB）
-└── pages/index/             # 页面：Canvas + 猫咪选择 + 体型滑杆 + 声音/月光/自动抚摸 + 横屏布局
-scripts/build-assets.mjs     # AVIF 切片 → WebP，并生成 manifest
+│   ├── cats/ hands/         # 毛发形变、尾巴、手部姿态（几乎原样复制）
+├── spcat/                   # 红薯猫业务代码（从 spcat/mapp/src 迁入，原样）
+│   ├── api.ts config.ts audio.ts phrases.ts
+│   ├── cat/                 # WebGL 毛发猫引擎、GLSL、弹簧动画
+│   └── components/Sheets.tsx
+├── utils/inset.ts           # 刘海/胶囊避让、返回主页、内联样式工具
+└── assets/                  # 撸猫的 WebP、头像、图标；assets/entry/ 是入口卡片图
+scripts/
+├── build-assets.mjs         # AVIF 切片 → WebP + 头像 + SVG 图标栅格化，生成 manifest
+└── postbuild.mjs            # 把 src/assets 复制到 dist（Taro 的 copy 在 H5 端不生效）
 ```
 
-## 移植时改了什么
+两套页面互不干扰：小程序页面样式按页面隔离；撸猫页的类名都带 `rua-` 前缀，
+主页用 `home-` 前缀，红薯猫沿用原来的 `.app` 根类名，H5 下同时加载也不会串样式。
 
-| 网页版 | 小程序版 |
-| --- | --- |
-| `document.createElement("canvas")` | `platform.createCanvas()` → `Taro.createOffscreenCanvas({type:'2d'})` |
-| `new Image()` + Blob/AVIF | 构建期转 WebP，`canvas.createImage()` 读代码包路径 |
-| `ctx.filter = "blur(npx)"` | `softBlur()`：`blur.js` 的预乘 alpha 盒式模糊 |
-| `AudioContext` 合成 9s 缓冲 | 同参数生成 WAV，写进 `USER_DATA_PATH`，`InnerAudioContext` 循环 + 音量跟随 |
-| Pointer Events（含笔压、鼠标悬停） | 触摸事件，取 `touch.x/y`（画布内 CSS px） |
-| 键盘 Space/T、全屏、URL 主题参数、aria | 换成一键「なでる / しっぽ」自动抚摸与页面内开关（React 承担） |
-| `ResizeObserver` | `Taro.onWindowResize` → `scene.resize()` |
+内联样式统一用 `utils/inset.ts` 里的 `css()` 转成字符串再传给 `style`：
+Taro 在 H5 把组件渲染成自定义元素，React 不会把 style 对象应用到自定义元素上，
+小程序端两种写法都行，所以统一用字符串。
 
-`scene.js` 里的 `route / tailPickup / move / paint` 等函数是网页版逐行搬过来的，
-包括毛发阻尼、尾巴抓取状态机、手的混合过渡，没有重写手感。
-
-## 页面功能对照（网页版 → 小程序版）
+## 撸猫页功能对照（网页版 → 小程序版）
 
 | 网页版 | 小程序版 |
 | --- | --- |
@@ -58,6 +66,7 @@ scripts/build-assets.mjs     # AVIF 切片 → WebP，并生成 manifest
 | 月明かり（亮/暗主题，记忆） | 月亮 / 太阳图标开关，`Taro.setStorageSync` 记忆 |
 | ゴロゴロ音（默认关） | 喇叭图标开关（静音 / 带声波两态） |
 | 全画面 / 横画面 | `pageOrientation: 'auto'`：手机横过来页面跟着转，舞台变 2:1，控制区收成右侧一列（尺寸按 1vh 内联计算，不受 rpx 基准影响） |
+| 网页地址直达（`index.html`） | 主界面两张入口卡片进入；撸猫页左上角有返回键，从分享直达时返回键会重新打开主页 |
 | 键盘 Space / T 自动抚摸 | 「なでる」「しっぽ」按钮（同一套 `autoPet` 轨迹） |
 | 载入失败时的「読み込み直す」 | 失败遮罩里的同名按钮，重新走一遍启动流程 |
 | aria-live 播报「〇〇を選択」 | 底部一行状态文字 |
@@ -86,6 +95,8 @@ scripts/build-assets.mjs     # AVIF 切片 → WebP，并生成 manifest
   所以抓尾巴要摸在尾巴**下方**一点；从背上往右划到尾巴上也能直接抓住。
 - 触摸坐标统一用 `clientX/Y - 画布 boundingClientRect` 换算，不依赖 canvas 事件自带的 `x/y`。
 - 横屏依赖系统旋转（`pageOrientation: auto`），不能像网页版那样在竖屏下强制旋转 90°。
+- 红薯猫页依赖小程序 canvas（`node.requestAnimationFrame` / `createImage`）与后端服务，
+  只能在微信开发者工具 / 真机上运行，H5 预览会报 `requestAnimationFrame is not a function`。
 
 ## 界面图标
 
