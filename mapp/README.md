@@ -1,11 +1,12 @@
 # rua-cat 小程序版（Taro + React）
 
-一个包里装了两只猫，主界面两个入口：
+一个包里装了三只猫，主界面三个入口：
 
 | 入口 | 页面 | 来源 |
 | --- | --- | --- |
 | 撸猫模拟器 | `pages/index` | 本仓库网页版 `../index.html` 的移植，渲染引擎逐行一致 |
 | 红薯猫 | `pages/spcat` | spcat.xyz 复刻项目的小程序版，并入前在独立仓库，代码原样迁移，只改了引用路径 |
+| Brush Nooli | `packages/brush/pages/index`（分包） | 刷猫小游戏，从独立 `brushnooli` 仓库迁入，引擎逐行复用 |
 
 ## 运行
 
@@ -44,6 +45,13 @@ src/
 │   ├── cat/                 # WebGL 毛发猫引擎、GLSL、弹簧动画
 │   └── components/Sheets.tsx
 ├── utils/inset.ts           # 刘海/胶囊避让、返回主页、内联样式工具
+├── packages/brush/          # Brush Nooli 分包（主包已 1.68MB，逼近 2MB 上限）
+│   ├── engine/              # 游戏引擎：状态机、计分、粒子（从网页版 core/ 逐行复用）
+│   ├── render.js            # 单张 canvas 画完灰尘/影子/猫/毛/刷子
+│   ├── platform.js          # 小程序 / H5 的画布能力差异
+│   ├── audio.js             # InnerAudioContext 音效
+│   ├── assets/              # 猫三态、刷子、音效（随分包发布）
+│   └── pages/index/         # 游戏页
 └── assets/                  # 撸猫的 WebP、头像、图标；assets/entry/ 是入口卡片图
 scripts/
 ├── build-assets.mjs         # AVIF 切片 → WebP + 头像 + SVG 图标栅格化，生成 manifest
@@ -78,6 +86,76 @@ Taro 在 H5 把组件渲染成自定义元素，React 不会把 style 对象应�
 | — | 分享给好友 / 朋友圈（`useShareAppMessage`） |
 | — | 自定义导航栏：按胶囊按钮位置避开刘海；竖屏时整块内容垂直居中 |
 | 日文 UI | 全部改为中文（猫名、按钮、提示、页面标题、分享标题） |
+
+## Brush Nooli 页（分包）
+
+从独立的 `brushnooli` 仓库迁入，引擎五个文件（`engine.js` / `state.js` / `geometry.js` /
+`particles.js` / `config.js`）**逐行复用**，只把 `import "../config.js"` 改成同级的
+`./config.js`。视图层重写：
+
+| 网页版 | 小程序版 |
+| --- | --- |
+| `<img>` 猫 + 灰尘/毛发两张 canvas 叠层 | 全部画进同一张 2d canvas：灰尘 → 影子 → 猫 → 毛 → 红罩 → 刷子 |
+| `requestAnimationFrame`（window） | `canvas.requestAnimationFrame`（小程序节点自带） |
+| `new Image()` | `canvas.createImage()`（H5 下自动退回 `new Image()`） |
+| `<audio>` + autoplay 规则 | `Taro.createInnerAudioContext()`，首次点「开始」时 init |
+| `localStorage` 最高分 | `Taro.getStorageSync` / `setStorageSync` |
+| 鼠标 + 触摸 | `onTouchStart/Move/End/Cancel`，坐标用 `clientX/Y - 画布 rect` |
+| DOM HUD（分数、提示、危险等级） | 少量 `View`/`Text` 覆盖层，字号按舞台宽度算（对应网页版的 `clamp()`） |
+| 便签纸结算层 | 同款样式：米黄渐变 + 轻微旋转 + 橙色按钮 |
+
+几个实现细节：
+
+- **只清一次画布**。网页版灰尘和毛发是两张独立画布，各 clearRect；合成到一张后，
+  中间图层绝不能再 clearRect，否则会把猫擦掉（`render.js` 的 `draw()` 开头统一清）。
+- **猫的 `object-fit`**。坐姿用 `contain`（对应网页版的 `object-fit: contain`），
+  扑咬那张用 `cover` 铺满整个舞台，再按 `zoom` 放大 + 旋转。刷子的旋转中心是
+  `y - 0.54 * height + height / 2`，和网页版的 `transform-origin: center` 对齐。
+- **原生 canvas 会盖住所有 View，引导 / 结算期间必须卸载它**。
+  小程序的 `canvas` 是原生组件，同层渲染没生效时层级最高，`z-index` 和
+  `cover-view` 都压不住（`cover-view` 在部分安卓 + webgl 上也失效）。
+  所以 `overlay !== null` 时干脆不渲染 `<Canvas>`，换成静态猫图
+  （引导用坐姿、结算用扑咬），遮罩自然就压在上面了。
+  代价是每次开局都要重新 `createGame()` —— 反正每局本来就是要重置的。
+
+- **`Px`（大写 P）在微信端不生效，别用**。Taro 的 `postcss-pxtransform` 只对
+  `harmony` 平台特殊处理 `Px`/`PX`，微信端原样输出 —— 而 `Px` 不是合法的 WXSS 单位，
+  整条声明会被丢弃。表现就是「样式全废」：没内边距、没圆角、没阴影、字号全默认，
+  遮罩层塌成一团，看起来像卡死。
+  正确做法是在 scss 第一行写 `/* postcss-pxtransform disable */` 跳过整个文件的转换，
+  然后正常写 `px`。
+
+- **触摸坐标要用 `boundingClientRect()`，别用 `fields({ rect: true })`**。
+  后者在部分基础库上拿不到 `left/top`，坐标基准变成 `{0,0}`，
+  手指划在猫身上、引擎收到的却是别处 —— 表现就是「怎么刷都没反应」。
+
+- **停止渲染循环要用 token，不能用布尔标记**。`onFinish` 是在 `tick()` 内部被调用的，
+  `stopLoop()` 之后当前帧还会再排一次 RAF；用户手快点「再来一局」会再起一条链，
+  两条链并行 → 游戏双倍速，而且 `cancelFrame` 只停得掉其中一条。
+
+- **分包页面路径必须带最后一层目录**。`app.config.ts` 里要写
+  `pages: ['pages/index/index']`，因为源文件在 `pages/index/index.tsx`。
+  少写一层（`pages/index`）Taro 会把产物输出成 `pages/index.js`，
+  而 `comp.json` / `base.wxml` 的相对路径是按四层算的（`../../../../`），
+  于是指到包外面，微信开发者工具报：
+  `[summer-compiler] Couldn't found the '../../../../comp.json' file`。
+
+- **分包可以引用主包资源**。微信的规则是「分包不能引用其他分包的资源，但可以引用主包的」，
+  所以页面 JSON 里的 `comp` 指向根目录是合法的 —— 前提是路径算对（见上一条）。
+
+- **H5 下要等 `<canvas>` 挂上**。`<Canvas type="2d">` 在 H5 是 Stencil 组件
+  （`taro-canvas-core`），真正的 `<canvas>` 是异步 hydrate 的，所以
+  `measureCanvas()` 会轮询最多 1.5 秒，拿不到才报「画布还没准备好」。
+- **音效路径**指向分包 `/packages/brush/assets/*`，随分包一起下载，不占主包。
+- **`obeyMuteSwitch = false`**：游戏靠「哈气」提示玩家住手，静音开关不应该把提示一起静掉。
+
+### 注意事项
+
+- 分包页面不能 `reLaunch` 到自己（会丢栈），所以出错时的「重新进入」用的是
+  `Taro.reLaunch` + 分包路径；正常返回主页走 `goHome()`。
+- 音效格式是 mp3，iOS 静音开关下仍会响（见上），介意的话把 `audio.js` 里的
+  `obeyMuteSwitch` 改回 `true`。
+- 没有做 vibratShort 震动（网页版也没有），扑咬时只有音效和放大镜头。
 
 ## 已知限制
 

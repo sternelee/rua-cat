@@ -1,0 +1,315 @@
+/* postcss-pxtransform disable */
+/**
+ * Brush Nooli 页面样式。
+ * 视觉照搬网页版 index.html：暗棕色放射背景 + 米白舞台卡片 + 便签纸结算层。
+ */
+.brush {
+  position: relative;
+  // 内边距算进高度，否则 100vh + padding 会溢出，页面又被 disableScroll 锁死滚不动
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-bottom: 20px;
+  background: radial-gradient(ellipse at 50% -10%, #3a2415 0%, #1b1009 55%, #0d0704 100%);
+  color: #fff8e7;
+  font-family: Georgia, 'Times New Roman', serif;
+  overflow: hidden;
+}
+
+.brush-back {
+  position: absolute;
+  left: 10px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffd9a0;
+  font-size: 32px;
+  line-height: 1;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  z-index: 40;
+}
+
+.brush-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #ffd9a0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+.brush-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.brush-name {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.brush-tagline {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #cbb08a;
+  letter-spacing: 0.3px;
+}
+
+/* ---- 舞台 ---- */
+.stage {
+  position: relative;
+  margin-top: 12px;
+  background: #fffdf8;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 220, 160, 0.12);
+}
+
+.stage-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 引导 / 结算时顶替 canvas 的静态猫图，尺寸由内联样式给 */
+.stage-still {
+  position: absolute;
+}
+
+/* ---- HUD ---- */
+.hud {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  color: #fff8e0;
+  font-weight: 700;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+}
+
+.hud-score {
+  top: 4%;
+  left: 5%;
+  line-height: 1;
+  animation: bump 0.16s ease-out;
+}
+
+.hud-danger {
+  top: 28px;
+  right: 16px;
+  font-size: 15px;
+  color: rgba(210, 90, 50, 0.95);
+}
+
+.hud-hint {
+  bottom: 10%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  color: #7a5c3a;
+  text-shadow: 0 2px 6px rgba(255, 255, 255, 0.8);
+  animation: hintPulse 1.8s ease-in-out infinite;
+}
+
+.hud-warning {
+  top: 11%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding-left: 12px;
+  padding-right: 12px;
+  color: #e09500;
+  animation: warnPulse 0.3s ease-in-out infinite alternate;
+}
+
+.hud-aggressive {
+  top: 11%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding-left: 12px;
+  padding-right: 12px;
+  color: #ff2020;
+  animation: aggPulse 0.18s ease-in-out infinite alternate;
+}
+
+@keyframes bump {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes hintPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes warnPulse {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes aggPulse {
+  from {
+    opacity: 0.65;
+    letter-spacing: 1px;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 4px;
+  }
+}
+
+/* ---- 遮罩：开局说明 / 结算 ---- */
+.overlay {
+  position: absolute;
+  // padding 算进 100%，否则会撑出舞台 40px
+  box-sizing: border-box;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(18, 10, 4, 0.82);
+  animation: noteFade 0.45s ease-out both;
+}
+
+.note {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 34px 28px 28px;
+  background:
+    radial-gradient(ellipse at 20% 15%, rgba(255, 250, 232, 0.95), rgba(247, 236, 210, 0) 60%),
+    radial-gradient(ellipse at 80% 85%, rgba(255, 247, 220, 0.6), rgba(247, 236, 210, 0) 55%),
+    linear-gradient(135deg, #f8eed1 0%, #f1e3bf 100%);
+  border-radius: 14px 18px 12px 16px;
+  transform: rotate(-1.4deg);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.35);
+  color: #2b1d10;
+  text-align: center;
+}
+
+.note-title {
+  font-size: 52px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+  color: #7a1f10;
+  transform: rotate(-0.6deg);
+}
+
+.note-sub {
+  font-size: 17px;
+  line-height: 1.4;
+  color: #6b4c2c;
+  margin-bottom: 14px;
+}
+
+.note-line {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 0 6px;
+  margin: 4px 0;
+  border-top: 1.5px dashed rgba(80, 50, 20, 0.35);
+  border-bottom: 1.5px dashed rgba(80, 50, 20, 0.35);
+}
+
+.note-label {
+  font-size: 24px;
+  font-weight: 900;
+  color: #3a2614;
+}
+
+.note-score {
+  font-size: 40px;
+  font-weight: 900;
+  color: #7a1f10;
+  transform: rotate(-2deg);
+}
+
+.note-best {
+  min-height: 26px;
+  font-size: 16px;
+  color: #6b4c2c;
+  padding-top: 8px;
+}
+
+.note-btn {
+  margin-top: 22px;
+  width: 100%;
+  padding: 16px 20px 18px;
+  background: linear-gradient(135deg, #f4a23b 0%, #e87a2b 55%, #c75418 100%);
+  border: 2.5px solid #5a2510;
+  border-radius: 999px 980px 999px 970px;
+  color: #fff8e8;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-align: center;
+  transform: rotate(-0.6deg);
+  box-shadow: 0 6px 0 #5a2510, 0 10px 22px rgba(90, 30, 10, 0.4),
+    inset 0 -4px 12px rgba(140, 50, 15, 0.4), inset 0 2px 8px rgba(255, 220, 160, 0.45);
+  text-shadow: 0 2px 0 rgba(90, 30, 10, 0.45);
+}
+
+.note-btn:active {
+  transform: rotate(-0.6deg) translateY(4px);
+  box-shadow: 0 2px 0 #5a2510, 0 4px 10px rgba(90, 30, 10, 0.4);
+}
+
+@keyframes noteFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- 声音开关 ---- */
+.brush-sound {
+  margin-top: 14px;
+  padding: 6px 10px;
+  color: #cbb08a;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  opacity: 0.85;
+}

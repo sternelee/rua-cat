@@ -4,6 +4,14 @@ export default defineAppConfig({
     'pages/index/index',
     'pages/spcat/index'
   ],
+  // 刷猫（Brush Nooli）连素材一起放进分包：主包已经 1.66MB，逼近 2MB 上限
+  subPackages: [
+    {
+      root: 'packages/brush',
+      // 注意：路径要带最后一层 index，和 src/packages/brush/pages/index/index.tsx 对齐
+      pages: ['pages/index/index']
+    }
+  ],
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#fbf5ec',

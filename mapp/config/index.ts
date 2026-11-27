@@ -23,7 +23,9 @@ export default defineConfig<'vite'>(async (merge, { command, mode }) => {
     copy: {
       // 图片资源不经过打包器（canvas.createImage 直接读代码包路径）
       patterns: [
-        { from: 'src/assets', to: 'dist/assets' }
+        { from: 'src/assets', to: 'dist/assets' },
+        // 刷猫分包的素材（猫、刷子、音效）
+        { from: 'src/packages/brush/assets', to: 'dist/packages/brush/assets' }
       ],
       options: {
       }

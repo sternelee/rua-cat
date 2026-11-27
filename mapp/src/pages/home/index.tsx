@@ -5,7 +5,7 @@ import { safeInset, css } from '../../utils/inset'
 import './index.scss'
 
 type Entry = {
-  id: 'rua' | 'spcat'
+  id: 'rua' | 'spcat' | 'brush'
   title: string
   subtitle: string
   image: string
@@ -25,11 +25,18 @@ const ENTRIES: Entry[] = [
     subtitle: '摸猫、偷红薯、拖拽喂食、排行榜',
     image: '/assets/entry/spcat.webp',
   },
+  {
+    id: 'brush',
+    title: 'Brush Nooli',
+    subtitle: '刷睡着的橘猫，它一睁眼就快住手',
+    image: '/assets/entry/brush.webp',
+  },
 ]
 
 const URLS: Record<Entry['id'], string> = {
   rua: '/pages/index/index',
   spcat: '/pages/spcat/index',
+  brush: '/packages/brush/pages/index/index',
 }
 
 export default function Home() {
@@ -39,7 +46,8 @@ export default function Home() {
   useEffect(() => {
     const onResize = () => setInset(safeInset())
     Taro.onWindowResize(onResize)
-    return () => Taro.offWindowResize(() => {})
+    // 必须传回同一个引用，否则监听摘不掉
+    return () => Taro.offWindowResize(onResize)
   }, [])
 
   useShareAppMessage(() => ({
@@ -89,7 +97,7 @@ export default function Home() {
       </View>
 
       <Text className="home-foot">
-        撸猫模拟器 @zubububu · 红薯猫 spcat.xyz 复刻
+        撸猫模拟器 @zubububu · 红薯猫 spcat.xyz 复刻 · Brush Nooli
       </Text>
     </View>
   )

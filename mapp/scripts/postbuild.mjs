@@ -12,3 +12,10 @@ const to = join(root, "dist", "assets");
 await mkdir(to, { recursive: true });
 await cp(from, to, { recursive: true });
 console.log("assets → dist/assets");
+
+// 刷猫分包：素材必须落在 dist/packages/brush/assets，页面按分包路径引用
+const brushFrom = join(root, "src", "packages", "brush", "assets");
+const brushTo = join(root, "dist", "packages", "brush", "assets");
+await mkdir(brushTo, { recursive: true });
+await cp(brushFrom, brushTo, { recursive: true });
+console.log("brush assets → dist/packages/brush/assets");

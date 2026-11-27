@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Brush Nooli — Cat Brush Game</title>
+<meta name="description" content="Brush the sleeping ginger cat — and pull back the second it notices you." />
+<style>
+  :root {
+    --cream: #fff8e7;
+    --ink: #2b1d10;
+    --rust: #7a1f10;
+    --amber: #e87a2b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% -10%, #3a2415 0%, #1b1009 55%, #0d0704 100%);
+    color: var(--cream);
+    font-family: Georgia, "Times New Roman", serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100svh;
+    padding: 18px 14px 26px;
+    gap: 14px;
+    overflow-x: hidden;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    color: #ffd9a0;
+    text-shadow: 0 2px 12px rgba(0,0,0,.6);
+    user-select: none;
+  }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  .tagline { margin: -8px 0 0; font-size: 13px; color: #cbb08a; letter-spacing: .3px; }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    aspect-ratio: 480 / 820;
+    max-height: min(86svh, 820px);
+    background: #fffdf8;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 0 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,160,.12);
+    cursor: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #dust { z-index: 1; }
+  #fur { z-index: 5; }
+  .cat {
+    position: absolute;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .shadow {
+    position: absolute;
+    background: radial-gradient(ellipse, rgba(55,25,0,.32) 0%, transparent 75%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .lunge-bg { position: absolute; inset: 0; background: #000; z-index: 3; pointer-events: none; }
+  .lunge {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    object-position: center center;
+    pointer-events: none;
+    z-index: 4;
+    will-change: transform;
+  }
+  .redwash { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: rgba(155,0,0,0); }
+  .brush {
+    position: absolute;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 20;
+    filter: drop-shadow(2px 4px 8px rgba(0,0,0,.35));
+    will-change: left, top, transform;
+  }
+  .hud {
+    position: absolute;
+    z-index: 30;
+    pointer-events: none;
+    color: #fff8e0;
+    font-weight: 700;
+    text-shadow: 0 2px 14px rgba(0,0,0,.75);
+  }
+  #score { top: max(10px, 4%); left: max(14px, 5%); font-size: 48px; line-height: 1; }
+  #score.bump { animation: bump .16s ease-out; }
+  @keyframes bump { 50% { transform: scale(1.18); } }
+  #danger { top: 28px; right: 16px; font-size: 15px; color: rgba(210,90,50,.95); }
+  #hint {
+    bottom: 10%; left: 0; right: 0; text-align: center;
+    font-size: 14px; color: #7a5c3a;
+    text-shadow: 0 2px 6px rgba(255,255,255,.8);
+    animation: hintPulse 1.8s ease-in-out infinite;
+  }
+  #warning, #aggressive {
+    top: 11%; left: 0; right: 0; text-align: center;
+    padding: 0 12px;
+  }
+  #warning { font-size: 19px; color: #e09500; animation: warnPulse .3s ease-in-out infinite alternate; }
+  #aggressive { font-size: 22px; color: #ff2020; animation: aggPulse .18s ease-in-out infinite alternate; }
+  @keyframes hintPulse { 0%,100% { opacity:.55; transform:translateY(0) } 50% { opacity:1; transform:translateY(-5px) } }
+  @keyframes warnPulse { from { opacity:.6 } to { opacity:1 } }
+  @keyframes aggPulse { from { opacity:.65; letter-spacing:1px } to { opacity:1; letter-spacing:4px } }
+
+  .overlay {
+    position: absolute; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(18,10,4,.82);
+    animation: noteFade .45s ease-out both;
+  }
+  @keyframes noteFade { from { opacity:0; transform:translateY(10px) scale(.985) } to { opacity:1; transform:none } }
+  .note {
+    position: relative; max-width: 440px; width: 100%;
+    background:
+      radial-gradient(ellipse at 20% 15%, rgba(255,250,232,.95), rgba(247,236,210,0) 60%),
+      radial-gradient(ellipse at 80% 85%, rgba(255,247,220,.6), rgba(247,236,210,0) 55%),
+      linear-gradient(135deg, #f8eed1 0%, #f1e3bf 100%);
+    border-radius: 14px 18px 12px 16px;
+    padding: 34px 28px 28px;
+    transform: rotate(-1.4deg);
+    box-shadow: 0 22px 50px rgba(0,0,0,.55), 0 4px 10px rgba(0,0,0,.35), inset 0 0 80px rgba(168,120,60,.12);
+    font-family: "Caveat", "Bradley Hand", "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive;
+    color: var(--ink);
+    text-align: center;
+  }
+  .note h1 {
+    font-size: clamp(48px, 11vw, 68px); line-height: 1; font-weight: 900;
+    letter-spacing: 1px; margin: 0 0 4px; color: var(--rust);
+    text-shadow: 1px 2px 0 rgba(122,31,16,.18); transform: rotate(-.6deg);
+  }
+  .note .sub { font-size: clamp(16px, 4vw, 20px); color: #6b4c2c; margin: 2px 0 12px; }
+  .scoreline {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 14px 0 6px; margin: 4px 0;
+    border-top: 1.5px dashed rgba(80,50,20,.35);
+    border-bottom: 1.5px dashed rgba(80,50,20,.35);
+  }
+  .scoreline span:first-child { font-size: clamp(22px,5vw,28px); font-weight: 900; color: #3a2614; }
+  .scoreline span:last-child { font-size: clamp(34px,8vw,46px); font-weight: 900; color: var(--rust); transform: rotate(-2deg); }
+  .bestline { font-size: clamp(15px,3.6vw,19px); color: #6b4c2c; padding-top: 8px; }
+  .play {
+    margin-top: 22px; width: 100%; padding: 16px 20px 18px;
+    background: linear-gradient(135deg, #f4a23b 0%, #e87a2b 55%, #c75418 100%);
+    border: 2.5px solid #5a2510;
+    border-radius: 999px 980px 999px 970px;
+    color: #fff8e8; font-family: inherit;
+    font-size: clamp(28px,6.6vw,36px); font-weight: 900; letter-spacing: .5px;
+    cursor: pointer; transform: rotate(-.6deg);
+    box-shadow: 0 6px 0 #5a2510, 0 10px 22px rgba(90,30,10,.4), inset 0 -4px 12px rgba(140,50,15,.4), inset 0 2px 8px rgba(255,220,160,.45);
+    text-shadow: 0 2px 0 rgba(90,30,10,.45);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .play:hover { transform: rotate(-.6deg) translateY(-2px); box-shadow: 0 8px 0 #5a2510, 0 14px 28px rgba(90,30,10,.5), inset 0 -4px 12px rgba(140,50,15,.4), inset 0 2px 8px rgba(255,220,160,.55); }
+  .play:active { transform: rotate(-.6deg) translateY(4px); box-shadow: 0 2px 0 #5a2510, 0 4px 10px rgba(90,30,10,.4); }
+  .sound {
+    background: none; border: 0; color: #cbb08a; cursor: pointer;
+    font: 13px Georgia, serif; letter-spacing: .3px; opacity: .85;
+  }
+  .sound:hover { opacity: 1; text-decoration: underline; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="brand"><img src="assets/brush-nooli-logo.png" alt="" /> Brush Nooli</div>
+  <p class="tagline">Brush the sleepy cat. Stop the second it notices.</p>
+
+  <div class="stage" id="stage">
+    <canvas id="dust"></canvas>
+    <div class="shadow" id="shadow"></div>
+    <img class="cat" id="cat" src="assets/cat-passive.webp" alt="Sleeping ginger cat" draggable="false" />
+    <div class="lunge-bg hidden" id="lungeBg"></div>
+    <img class="lunge hidden" id="lunge" src="assets/cat-lunge-open-mouth.webp" alt="Angry cat lunging" draggable="false" />
+    <canvas id="fur"></canvas>
+    <div class="redwash" id="redwash"></div>
+    <img class="brush" id="brush" src="assets/brush.png" alt="" draggable="false" />
+
+    <div class="hud" id="score">0</div>
+    <div class="hud hidden" id="danger">Danger Lv. 0</div>
+    <div class="hud" id="hint">Swipe over the cat to brush!</div>
+    <div class="hud hidden" id="warning">CAT IS NOTICING…</div>
+    <div class="hud hidden" id="aggressive">STOP TOUCHING</div>
+
+    <div class="overlay" id="overlay">
+      <div class="note">
+        <h1 id="overTitle">Ready?</h1>
+        <p class="sub" id="overSub">Hold and stroke the cat's fur. Watch its ears and eyes.</p>
+        <div class="scoreline"><span id="scoreLabel">Best Score</span><span id="finalScore">0</span></div>
+        <div class="bestline" id="bestLine"></div>
+        <button class="play" id="playBtn">Play</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="sound" id="soundBtn">Sound: on</button>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

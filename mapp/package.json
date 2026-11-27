@@ -2,7 +2,7 @@
   "name": "mapp",
   "version": "1.0.0",
   "private": true,
-  "description": "rua-cat",
+  "description": "rua-cat：撸猫模拟器 + 红薯猫 + Brush Nooli（分包）",
   "templateInfo": {
     "name": "mobx",
     "typescript": true,
