@@ -92,6 +92,21 @@ export function createCatEngine(opts: CatEngineOptions) {
     // 会读到空白，表现为猫动起来只刷新局部区域。
     preserveDrawingBuffer: true,
   })
+  // 临时诊断：打印真机 WebGL 能力，定位移动端渲染问题。
+  try {
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info')
+    console.log('[spcat-gl] RENDERER:', dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'N/A')
+    console.log('[spcat-gl] VENDOR:', dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : 'N/A')
+    console.log('[spcat-gl] VERSION:', gl.getParameter(gl.VERSION))
+    console.log('[spcat-gl] GLSL:', gl.getParameter(gl.SHADING_LANGUAGE_VERSION))
+    console.log('[spcat-gl] MAX_TEXTURE_SIZE:', gl.getParameter(gl.MAX_TEXTURE_SIZE))
+    console.log('[spcat-gl] DEPTH_BITS:', gl.getParameter(gl.DEPTH_BITS))
+    console.log('[spcat-gl] MAX_VERTEX_UNIFORM_VECTORS:', gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS))
+    console.log('[spcat-gl] MAX_VARYING_VECTORS:', gl.getParameter(gl.MAX_VARYING_VECTORS))
+    console.log('[spcat-gl] GL_ERROR:', gl.getError())
+  } catch (e) {
+    console.log('[spcat-gl] 诊断失败:', e)
+  }
   if (!gl) {
     return {
       mouth, potato, hit,
