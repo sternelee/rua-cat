@@ -194,9 +194,7 @@ export const BACKGROUNDS = [
 
 export function bgStyle(id: string): React.CSSProperties | undefined {
   if (id === 'room') return undefined
-  // 小程序 WXSS 不支持 url(远程图片)，远程背景由页面预加载后用 Image 层展示，
-  // 这里只保留纯色兜底，避免真机黑屏。
-  return { backgroundColor: '#d6bf9f' }
+  return { backgroundImage: `url(${asset(`/bg/${id}.png`)})` }
 }
 
 export function BgSheet({ value, onPick, onClose }: {

@@ -11,7 +11,6 @@ import { VERT, FRAG } from './shaders'
 import { Spring, clamp, damp } from './spring'
 import { purr } from '../audio'
 import { API_BASE } from '../config'
-import { assetUrl, loadRemoteImage } from '../assets'
 
 // 与着色器中常量一致的模型空间 pivot。
 const HEAD_PIVOT = [-0.03, 0, 0.3]
@@ -386,30 +385,26 @@ void main(){gl_FragColor=texture2D(uSprite,vUv)*uTint;}`],
     parseInt(hex.slice(5, 7), 16) / 255,
   ]
 
-  const loadImage = async (url: string) => {
-    const src = await loadRemoteImage(url)
-    return new Promise<any>((resolve, reject) => {
+  const loadImage = (src: string) =>
+    new Promise<any>((resolve, reject) => {
       const img = glCanvas.createImage()
       img.onload = () => resolve(img)
       img.onerror = reject
       img.src = src
     })
-  }
 
   ;(async () => {
     const [binRes, catImg, facesImg] = await Promise.all([
       Taro.request({ url: `${API_BASE}/cat/cat.bin`, responseType: 'arraybuffer' }),
-      loadImage(assetUrl('/cat/cat.webp')),
-      loadImage(assetUrl('/cat/faces.webp')),
+      loadImage(`${API_BASE}/cat/cat.webp`),
+      loadImage(`${API_BASE}/cat/faces.webp`),
     ])
     // 覆盖层图片 → 精灵纹理(画进同一 GL 上下文,位于猫之上)
-    await Promise.all([
-      loadImage(assetUrl('/props/hand_arm.webp')).then((i) => { overlayTex.arm = spriteTex(i) }).catch(() => {}),
-      loadImage(assetUrl('/props/hand_open12.webp')).then((i) => { overlayTex.open = spriteTex(i) }).catch(() => {}),
-      loadImage(assetUrl('/props/hand_hold.webp')).then((i) => { overlayTex.hold = spriteTex(i) }).catch(() => {}),
-      loadImage(assetUrl('/props/hand_grip.webp')).then((i) => { overlayTex.grip = spriteTex(i) }).catch(() => {}),
-      loadImage(assetUrl('/props/potato.webp')).then((i) => { overlayTex.potato = spriteTex(i) }).catch(() => {}),
-    ])
+    loadImage(`${API_BASE}/props/hand_arm.webp`).then((i) => { overlayTex.arm = spriteTex(i) }).catch(() => {})
+    loadImage(`${API_BASE}/props/hand_open12.webp`).then((i) => { overlayTex.open = spriteTex(i) }).catch(() => {})
+    loadImage(`${API_BASE}/props/hand_hold.webp`).then((i) => { overlayTex.hold = spriteTex(i) }).catch(() => {})
+    loadImage(`${API_BASE}/props/hand_grip.webp`).then((i) => { overlayTex.grip = spriteTex(i) }).catch(() => {})
+    loadImage(`${API_BASE}/props/potato.webp`).then((i) => { overlayTex.potato = spriteTex(i) }).catch(() => {})
     if (destroyed) return
     const bin: ArrayBuffer = binRes.data as ArrayBuffer
     const [vertCount, idxCount] = new Uint32Array(bin, 0, 2)

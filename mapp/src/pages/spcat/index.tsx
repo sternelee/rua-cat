@@ -28,7 +28,6 @@ import {
   spcatMe,
 } from '../../auth/weapp'
 import { asset } from '../../spcat/config'
-import { assetUrl, loadRemoteImage } from '../../spcat/assets'
 import * as audio from '../../spcat/audio'
 import * as say from '../../spcat/phrases'
 import { pick, formatCountdown } from '../../spcat/phrases'
@@ -53,7 +52,6 @@ export default function Index() {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [sheet, setSheet] = useState<SheetName>(null)
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
-  const [bgLocal, setBgLocal] = useState<string | null>(null)
   const [bg, setBg] = useState('sakura')
   const [muted, setMuted] = useState(true)
   const [hintDismissed, setHintDismissed] = useState(false)
@@ -464,13 +462,6 @@ export default function Index() {
 
     refreshMe().then(() => setReady(true))
     endpoints.visit()
-
-    // 预加载远程背景图到本地临时文件，避免 WXSS url(远程) 在真机失效
-    let bgCancelled = false
-    loadRemoteImage(assetUrl(`/bg/${bg}.png`)).then((path) => {
-      if (!bgCancelled) setBgLocal(path)
-    }).catch(() => { /* 保留纯色兜底 */ })
-    return () => { bgCancelled = true }
     pollStats()
 
     const statsTimer = setInterval(pollStats, 4000)
@@ -533,11 +524,7 @@ export default function Index() {
         onTouchCancel={onTouchEnd}
       >
         <View className='scene'>
-          {bgLocal ? (
-            <Image className='fabricImg' src={bgLocal} mode='aspectFill' style={{ position: 'absolute', inset: 0, zIndex: -1 }} />
-          ) : (
-            <View className='fabric' style={bgStyle(bg)} />
-          )}
+          <View className='fabric' style={bgStyle(bg)} />
           {bg === 'room' && (
             <>
               <View className='window'><View className='curtain' /></View>
