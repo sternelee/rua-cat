@@ -110,6 +110,8 @@ export default function Videos() {
         <Swiper
           className="video-swiper"
           vertical
+          circular
+          vertical
           current={current}
           duration={240}
           easingFunction="easeOutCubic"
