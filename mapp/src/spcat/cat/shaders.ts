@@ -21,12 +21,12 @@ void main(){
   float h=uCam.w;                       // which fur shell this is: 0 skin .. 1 tips
   // where the hand has combed: direction + freshness, read from the comb field
   vec4 cb=texture2D(uComb,(p.xz+vec2(.8,1.))/vec2(1.6,2.));
-  vec2 cd=cb.rg*2.-1.;float ca=cb.a*smoothstep(.1,-.25,n.y);
+  vec2 cd=cb.rg*2.-1.;float ca=cb.a*(1.-smoothstep(-.25,.1,n.y));
   // short fur around the eyes, nose and mouth so the face stays readable
   float face=smoothstep(.07,.19,length(p.xz-vec2(-.182,.645)))*smoothstep(.07,.19,length(p.xz-vec2(.137,.565)))*smoothstep(.03,.13,length(p.xz-vec2(-.06,.45)));
-  face=mix(1.,.3+.7*face,smoothstep(-.1,-.3,p.y));
+  face=mix(1.,.3+.7*face,(1.-smoothstep(-.3,-.1,p.y)));
   // tail: everything sticking out behind on the right, bending more towards the tip
-  float wt=smoothstep(.42,.56,p.x)*smoothstep(-.22,-.34,p.z)*smoothstep(-.05,.15,p.y);
+  float wt=smoothstep(.42,.56,p.x)*(1.-smoothstep(-.34,-.22,p.z))*smoothstep(-.05,.15,p.y);
   vec2 td=p.xz-vec2(.42,-.62);float ta=uMisc.x*wt*(.5+1.6*length(td));
   p.xz=vec2(.42,-.62)+rot(td,ta);n.xz=rot(n.xz,ta);
   // potato + paws
@@ -65,7 +65,7 @@ void main(){
   float softv=1.-pot;
   ca*=softv;
   p.xz+=cd*ca*.03;
-  vec2 dd=p.xz-uPtr.xy;float w=exp(-dot(dd,dd)/.035)*uMisc.z*smoothstep(.25,-.15,n.y)*softv;
+  vec2 dd=p.xz-uPtr.xy;float w=exp(-dot(dd,dd)/.035)*uMisc.z*(1.-smoothstep(-.15,.25,n.y))*softv;
   p.y+=w*.07;p.xz+=uPtr.zw*w-dd*w*.2;vDent=w;vComb=ca;
   // fur: strands grow along the normal, droop a little, lie down along the stroke, flatten under the hand
   float len=uMisc.w*face*(1.-.4*ca-.5*w);
@@ -80,7 +80,7 @@ void main(){
   p=q+vec3(${BODY_PIVOT.join(",")});
   // tummy patch: tucked just behind the real fur normally; once the potato is gone its feathered
   // band rides on top of the real coat (a fur length up), so the two coats never interleave
-  p.y+=tum*smoothstep(1.,.8,vFade)*(.008-(.008+.016*smoothstep(.4,.7,vFade))*uSteal.x);
+  p.y+=tum*(1.-smoothstep(.8,1.,vFade))*(.008-(.008+.016*smoothstep(.4,.7,vFade))*uSteal.x);
   float wsk=max(aN.w,0.);p.xz+=uAct.yz*wsk*wsk;vCap=step(aN.w,-.75);vHide=step(aN.w,-.25)*(1.-vCap);
   vN=n;
   vec3 v=vec3(p.x-uCam.x,p.z-uCam.y,-(p.y+uCam.z));
@@ -128,7 +128,7 @@ void main(){
     else { if(vW>.9)discard; }
   }
   if(uFx.w>.5){ // a whisker: soft-edged ribbon, fading at the tip
-    float a=smoothstep(0.,.3,vU.x)*smoothstep(1.,.7,vU.x)*(1.-.5*vU.y)*.95;
+    float a=smoothstep(0.,.3,vU.x)*(1.-smoothstep(.7,1.,vU.x))*(1.-.5*vU.y)*.95;
     gl_FragColor=vec4(vec3(1.,.99,.96)*a,a);return;
   }
   // potato taken away: it simply is not drawn; the tummy patch behind it (vCap) shows instead
@@ -137,7 +137,7 @@ void main(){
   vec2 pe=(vRest.xz-vec2(-.07,-.1))/vec2(.4,.52);
   float h=uFx.y;
   vec3 c=vCap>.5?vec3(.976,.922,.875):texture2D(uTex,vU).rgb;   // the added tummy / paw surfaces are plain tummy fur
-  float front=smoothstep(-.12,-.28,vRest.y);
+  float front=(1.-smoothstep(-.28,-.12,vRest.y));
   // what is fur: everything except the potato (saturated or dark-warm colours)
   float lum=dot(c,vec3(.3,.59,.11));float mx=max(c.r,max(c.g,c.b));float mn=min(c.r,min(c.g,c.b));
   float sat=(mx-mn)/(mx+.001);
