@@ -1,6 +1,6 @@
 /**
  * 红薯猫后端地址与统一后端共用 src/config.ts。
- * - 生产环境使用 https://ruacat.leeapp.dev
+ * - 生产环境使用 https://ruacat.leeapps.cn
  * - 本地调试可临时改回 http://localhost:3000
  */
 import { API_BASE } from '../config'

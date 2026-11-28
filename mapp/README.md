@@ -22,7 +22,7 @@ pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页
 `dist/assets/` 由构建脚本自动拷贝（`scripts/postbuild.mjs`），无需手动处理。
 
 **后端地址**：统一在 `src/config.ts` 的 `API_BASE` 配置，当前生产地址为
-`https://ruacat.leeapp.dev`。微信后台需要把该域名加入 request / downloadFile 合法域名；
+`https://ruacat.leeapps.cn`。微信后台需要把该域名加入 request / downloadFile 合法域名；
 本地调试可临时改回 `http://localhost:3000`。
 
 **Rust 后端**：`cd backend && cargo run --release` 同样监听 3000。执行 `pnpm build:weapp` 时，
