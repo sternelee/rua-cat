@@ -5,7 +5,7 @@ export default defineAppConfig({
     'pages/spcat/index',
     'pages/videos/index'
   ],
-  // 刷猫（Brush Nooli）连素材一起放进分包，主包保持轻量
+  // 刷猫（Brush Nooli）页面放进分包，素材由后端提供，主包保持轻量
   subPackages: [
     {
       root: 'packages/brush',

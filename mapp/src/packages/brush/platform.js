@@ -81,27 +81,41 @@ export function makeImage(canvas) {
 /**
  * 载入代码包内的一张图，失败时抛错（页面会给出重试入口）。
  *
- * `sources` 可以是单个路径，也可以是候选路径数组 —— 分包素材的绝对路径
- * （/packages/brush/assets/x.webp）在部分基础库上解析不到，所以依次尝试，
- * 最后一个失败才抛错。
+ * `sources` 可以是单个 URL，也可以是候选 URL 数组；依次尝试，最后一个失败才抛错。
  */
-export function loadImage(canvas, sources) {
+const remoteImageCache = new Map();
+
+async function localSource(src) {
+  if (!/^https?:\/\//.test(src)) return src;
+  if (remoteImageCache.has(src)) return remoteImageCache.get(src);
+  const response = await Taro.downloadFile({ url: src });
+  if (response.statusCode !== 200 || !response.tempFilePath) {
+    throw new Error(`图片下载失败(${response.statusCode})：${src}`);
+  }
+  remoteImageCache.set(src, response.tempFilePath);
+  return response.tempFilePath;
+}
+
+/** 远程图片先下载到本地临时文件，再交给 canvas，避免分包路径和跨域问题。 */
+export async function loadImage(canvas, sources) {
   const list = Array.isArray(sources) ? sources : [sources];
-  return new Promise((resolve, reject) => {
-    let index = 0;
-    const attempt = () => {
-      if (index >= list.length) {
-        reject(new Error(`图片载入失败：${list.join(" | ")}`));
-        return;
-      }
-      const src = list[index++];
+  let lastError = null;
+  for (const src of list) {
+    try {
+      const source = await localSource(src);
       const image = makeImage(canvas);
-      image.onload = () => resolve(image);
-      image.onerror = () => attempt();
-      image.src = src;
-    };
-    attempt();
-  });
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = (event) =>
+          reject(event?.errMsg ? new Error(event.errMsg) : new Error("无此图片"));
+        image.src = source;
+      });
+      return image;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError ?? new Error(`图片载入失败：${list.join(" | ")}`);
 }
 
 export function nextFrame(canvas, callback) {

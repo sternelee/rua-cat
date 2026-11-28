@@ -2,8 +2,7 @@
  * 素材路径、阶段名和手感参数的唯一来源。
  * 这份文件不碰 DOM，任何地方都能 import。
  *
- * 路径指向分包 packages/brush/assets（微信主包 1.66MB 已接近 2MB 上限，
- * 所以刷猫整页走分包，素材也一并放进分包）。
+ * 图片和音效统一由 Rust 后端 /brush/* 提供，避免真机对分包静态资源路径解析不一致。
  */
 
 export const PHASE = Object.freeze({
@@ -17,7 +16,9 @@ export const PHASE = Object.freeze({
 /** 这些阶段画的是扑过来的猫，不是坐着的那只。 */
 export const SCARY_PHASES = Object.freeze([PHASE.JUMPSCARE, PHASE.DEAD]);
 
-const BASE = "/packages/brush/assets";
+import { API_BASE } from "../../../config";
+
+const BASE = `${API_BASE}/brush`;
 
 export const ASSETS = Object.freeze({
   cat: Object.freeze({
@@ -36,17 +37,9 @@ export const ASSETS = Object.freeze({
   }),
 });
 
-/**
- * 分包素材的候选路径：绝对路径优先，相对路径兜底。
- * 微信对分包内静态资源的绝对路径解析在不同基础库上表现不一致，
- * createImage() 拿不到时换相对路径（相对页面目录）再试一次。
- */
+/** 素材现在都是远程 URL；保留数组形式以兼容图片/音频加载器。 */
 export function assetCandidates(path) {
-  const isAbs = path.startsWith("/");
-  const absolute = isAbs ? path : "/packages/brush/" + path.replace(/^\.\.\/\.\//, "");
-  const relative = isAbs ? path.replace(/^\/packages\/brush\//, "../../") : path;
-  // 绝对路径在前、相对路径兜底：哪个能解析出来用哪个
-  return [absolute, relative];
+  return Array.isArray(path) ? path : [path];
 }
 
 /**

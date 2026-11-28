@@ -21,9 +21,9 @@ rua-cat/
 └── package.json            npm start（Node 参考后端）/ npm test
 └── mapp/                   小程序（三个入口，刷猫走分包）
     ├── src/engine/         撸猫渲染内核，从网页版逐行移植
-    └── src/packages/brush/ Brush Nooli 分包：引擎 + 画布渲染 + 素材
+    └── src/packages/brush/ Brush Nooli 分包：引擎 + 画布渲染
 ```
 
 撸猫网页版与小程序版共用同一套素材（`mapp/scripts/build-assets.mjs` 从 `src/assets.js`
 转码出 WebP），产物写到 `backend/public/cat-sim/`，由 Rust 后端通过 `/cat-sim/*` 提供。`pnpm assets` 带哈希缓存，源文件或脚本未变化时自动跳过；需要强制重建时运行 `ASSET_FORCE=1 pnpm assets`。
-Brush Nooli 的素材独立放在 `mapp/src/packages/brush/assets/`，随分包一起发布。
+Brush Nooli 的素材放在 `backend/assets/brush/`，构建后由后端 `/brush/*` 提供。

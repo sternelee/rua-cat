@@ -159,7 +159,7 @@ Taro 在 H5 把组件渲染成自定义元素，React 不会把 style 对象应�
 - **H5 下要等 `<canvas>` 挂上**。`<Canvas type="2d">` 在 H5 是 Stencil 组件
   （`taro-canvas-core`），真正的 `<canvas>` 是异步 hydrate 的，所以
   `measureCanvas()` 会轮询最多 1.5 秒，拿不到才报「画布还没准备好」。
-- **音效路径**指向分包 `/packages/brush/assets/*`，随分包一起下载，不占主包。
+- **素材路径**：图片和音效统一从后端 `/brush/*` 加载，Canvas 图片先 `downloadFile` 再使用；只有 9KB Logo 留在主包。
 - **`obeyMuteSwitch = false`**：游戏靠「哈气」提示玩家住手，静音开关不应该把提示一起静掉。
 
 ### 注意事项

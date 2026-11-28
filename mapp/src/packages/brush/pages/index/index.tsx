@@ -5,8 +5,7 @@
  * 网页版的 DOM 视图（img 猫 + 两层 canvas + 一堆 div HUD）在这里换成
  * 「一张 canvas 画完所有图层 + 少量原生 View 承载文字」。
  *
- * 分包：微信主包已 1.69MB，逼近 2MB 上限，所以整页连素材一起放进
- * packages/brush 分包（见 app.config.ts 的 subPackages）。
+ * 页面放在 packages/brush 分包；图片和音效由后端 /brush/* 提供。
  *
  * ⚠️ 层级：canvas 是原生组件，同层渲染没生效时会盖在所有 View 之上。
  *    所以引导 / 结算期间干脆不渲染 canvas，换成静态图 —— 遮罩才能压住猫。
