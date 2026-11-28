@@ -2,11 +2,13 @@
   "name": "rua-cat",
   "version": "1.0.0",
   "private": true,
-  "description": "撸猫模拟器网页版 + 微信小程序版（含红薯猫、Brush Nooli）；红薯猫网页版与后端在 src/spcat，Brush Nooli 网页版在 src/brushnooli",
+  "description": "撸猫模拟器网页版 + 微信小程序版（含红薯猫、Brush Nooli）；Rust 统一后端在 backend，红薯猫 Node 参考实现与网页版在 src/spcat",
   "scripts": {
     "start": "node src/spcat/server.js",
     "test": "node --test",
-    "test:spcat": "node src/spcat/test/smoke-test.js"
+    "test:spcat": "node src/spcat/test/smoke-test.js",
+    "backend": "cargo run --release --manifest-path backend/Cargo.toml",
+    "backend:test": "cargo test --manifest-path backend/Cargo.toml"
   },
   "engines": {
     "node": ">=18"

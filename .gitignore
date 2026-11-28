@@ -7,3 +7,6 @@ src/assets/
 # 红薯猫后端运行时数据
 data/
 .alma-snapshots
+
+# Rust 后端构建产物
+backend/target/
