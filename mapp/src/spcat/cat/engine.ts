@@ -88,6 +88,9 @@ export function createCatEngine(opts: CatEngineOptions) {
     // 必须显式开启透明：部分安卓真机的 WebGL 默认是不透明黑色，
     // clearColor(0,0,0,0) 的 alpha 会被丢弃，画布直接盖住背景和篮子。
     alpha: true,
+    // 保留绘制缓冲：安卓合成器可能在一帧内多次读取画布，缓冲被清空后
+    // 会读到空白，表现为猫动起来只刷新局部区域。
+    preserveDrawingBuffer: true,
   })
   if (!gl) {
     return {
