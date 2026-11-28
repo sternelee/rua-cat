@@ -172,8 +172,9 @@
 
 .basketInfo {
   position: absolute;
-  bottom: 5%;
-  right: calc(4% + 200px);
+  /* 放在篮子正上方，避开中间的猫 */
+  bottom: calc(4% + 152px + 8px);
+  right: 4%;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
