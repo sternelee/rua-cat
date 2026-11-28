@@ -120,6 +120,23 @@ $night-focus: #d8b98d;
   border: 2rpx solid $edge;
 }
 
+.rua-rotate {
+  position: fixed;
+  left: 20rpx;
+  z-index: 8;
+  flex: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(251, 245, 236, 0.86);
+  border: 2rpx solid $edge;
+}
+
+.page.night .rua-rotate {
+  background: rgba(40, 32, 26, 0.86);
+}
+
 .page.night .rua-back {
   background: $night-card;
   border-color: $night-edge;
@@ -382,18 +399,9 @@ $night-focus: #d8b98d;
     align-self: center;
   }
 
+  // 横屏时隐藏整个右侧栏：只保留撸猫画布，切换按钮在右上角
   .side {
-    display: flex;
-    flex: none;
-    flex-direction: column;
-    justify-content: center;
-  }
-
-  .chips-grid {
-    display: flex;
-    flex-wrap: wrap;
-    align-content: center;
-    justify-content: center;
+    display: none;
   }
 
   // 横屏高度有限，头像收成纯图标

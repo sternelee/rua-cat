@@ -181,7 +181,7 @@ export const ASSETS = {
 
 export const assetPath = (name) => `${CAT_ASSET_BASE}/${name}.webp`;
 
-export const ICONS = ["cat-small","cat-large","body-thin","body-wide","moon","sun","sound-off","sound-on","adjust","reload","back"];
+export const ICONS = ["cat-small","cat-large","body-thin","body-wide","moon","sun","sound-off","sound-on","adjust","rotate","reload","back"];
 
 export const iconPath = (name, tone) => `${CAT_ASSET_BASE}/icons/${name}-${tone}.png`;
 

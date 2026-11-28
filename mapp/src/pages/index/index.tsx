@@ -278,17 +278,15 @@ export default function Index() {
     }
   }
 
-  /** 切换横竖屏：微信小程序 wx.setDeviceOrientation，需要 pageOrientation: 'auto'。 */
+  /**
+   * 切换横竖屏：微信小程序没有动态改方向的 API，用两个页面实现。
+   * 竖屏页 pages/index ↔ 横屏页 pages/index-landscape，redirectTo 不压栈。
+   * 游戏状态（猫/体型/月光）本来就持久化在 storage，跳转不会丢。
+   */
   const toggleOrientation = () => {
-    const value = inset.landscape ? 'portrait' : 'landscape'
-    const wxApi = (globalThis as any).wx
-    if (!wxApi || typeof wxApi.setDeviceOrientation !== 'function') {
-      Taro.showToast({ title: '当前环境不支持切换', icon: 'none' })
-      return
-    }
-    wxApi.setDeviceOrientation({
-      value,
-      fail: () => Taro.showToast({ title: '切换失败，请手动旋转手机', icon: 'none' }),
+    const target = inset.landscape ? '/pages/index/index' : '/pages/index-landscape/index'
+    Taro.redirectTo({ url: target }).catch(() => {
+      Taro.showToast({ title: '切换失败，请重试', icon: 'none' })
     })
   }
 
@@ -359,6 +357,26 @@ export default function Index() {
           mode="aspectFit"
         />
       </View>
+      {/* 横屏时：切换按钮固定在返回按钮下方，避开右上角微信胶囊 */}
+      {inset.landscape && (
+        <View
+          className="rua-rotate"
+          style={css({
+            top: `${inset.top + 8 + 7 * inset.vh + 10}px`,
+            width: `${7 * inset.vh}px`,
+            height: `${7 * inset.vh}px`,
+          })}
+          ariaLabel="切换竖屏"
+          onClick={toggleOrientation}
+        >
+          <Image
+            className="icon"
+            style={iconStyle}
+            src={iconPath('rotate', tone)}
+            mode="aspectFit"
+          />
+        </View>
+      )}
       <View className="playfield">
         <Canvas
           id="scene"
@@ -400,11 +418,13 @@ export default function Index() {
         )}
       </View>
 
-      <View className="side" style={wide(['width', 40], ['gap', 1.6])}>
+      <View className="side" style={wide(['gap', 1.6])}>
       {inset.landscape ? (
-        <View className="chips chips-grid" style={wide(['gap', 1.2])}>
-          {chips}
-        </View>
+        <ScrollView scrollY className="chips-scroll" showScrollbar={false}>
+          <View className="chips chips-grid" style={wide(['gap', 1.2])}>
+            {chips}
+          </View>
+        </ScrollView>
       ) : (
         <ScrollView scrollX className="chips" showScrollbar={false}>
           <View className="chips-track">{chips}</View>
@@ -543,14 +563,22 @@ export default function Index() {
               mode="aspectFit"
             />
           </View>
-          <View
-            className="round"
-            style={roundStyle}
-            ariaLabel={inset.landscape ? '切换竖屏' : '切换横屏'}
-            onClick={toggleOrientation}
-          >
-            <Text style={wide(['fontSize', 2.2])}>{inset.landscape ? '竖屏' : '横屏'}</Text>
-          </View>
+          {/* 竖屏时：旋转按钮保留在工具栏原位（右下角） */}
+          {!inset.landscape && (
+            <View
+              className="round"
+              style={roundStyle}
+              ariaLabel="切换横屏"
+              onClick={toggleOrientation}
+            >
+              <Image
+                className="icon"
+                style={iconStyle}
+                src={iconPath('rotate', tone)}
+                mode="aspectFit"
+              />
+            </View>
+          )}
         </View>
       </View>
       <Text className="rua-hint">

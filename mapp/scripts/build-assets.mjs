@@ -199,6 +199,12 @@ const icons = {
     ),
     size: 48,
   },
+  rotate: {
+    svg: stroke(
+      '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M2 12a10 10 0 0 1 3-7M22 12a10 10 0 0 1-3 7"/>',
+    ),
+    size: 48,
+  },
   reload: {
     svg: stroke('<path d="M20 10a8 8 0 1 0-1.5 7M20 4v6h-6"/>'),
     size: 48,
