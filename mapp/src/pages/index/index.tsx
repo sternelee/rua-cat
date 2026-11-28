@@ -278,20 +278,6 @@ export default function Index() {
     }
   }
 
-  /** 切换横竖屏：微信小程序 wx.setDeviceOrientation，需要 pageOrientation: 'auto'。 */
-  const toggleOrientation = () => {
-    const value = inset.landscape ? 'portrait' : 'landscape'
-    const wxApi = (globalThis as any).wx
-    if (!wxApi || typeof wxApi.setDeviceOrientation !== 'function') {
-      Taro.showToast({ title: '当前环境不支持切换', icon: 'none' })
-      return
-    }
-    wxApi.setDeviceOrientation({
-      value,
-      fail: () => Taro.showToast({ title: '切换失败，请手动旋转手机', icon: 'none' }),
-    })
-  }
-
   const toggleAuto = (mode: Exclude<AutoMode, 'idle'>) => {
     const scene = sceneRef.current
     if (!scene) return
@@ -542,14 +528,6 @@ export default function Index() {
               src={iconPath('adjust', showShape ? onTone : tone)}
               mode="aspectFit"
             />
-          </View>
-          <View
-            className="round"
-            style={roundStyle}
-            ariaLabel={inset.landscape ? '切换竖屏' : '切换横屏'}
-            onClick={toggleOrientation}
-          >
-            <Text style={wide(['fontSize', 2.2])}>{inset.landscape ? '竖屏' : '横屏'}</Text>
           </View>
         </View>
       </View>
