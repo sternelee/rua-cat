@@ -14,7 +14,7 @@ pub struct LeaderEntry {
     pub me: bool,
 }
 
-/// Fields needed to create a player. Guests pass almost nothing.
+/// Fields needed to create a player. 游客s pass almost nothing.
 pub struct NewPlayer {
     pub name: String,
     pub name_lower: Option<String>,
@@ -81,7 +81,7 @@ pub fn create_player(db: &mut Db, opts: NewPlayer, rules: &Rules, tz_offset_min:
     player
 }
 
-/// Registered feeders only, best first. Guests never appear here.
+/// Registered feeders only, best first. 游客s never appear here.
 pub fn leaderboard(db: &Db) -> Vec<(String, i64)> {
     let mut rows: Vec<(String, i64, i64)> = db
         .players
@@ -214,7 +214,7 @@ mod tests {
         let guest = create_player(
             &mut db,
             NewPlayer {
-                name: "Guest".into(),
+                name: "游客".into(),
                 name_lower: None,
                 email: None,
                 salt: None,

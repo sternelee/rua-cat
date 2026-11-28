@@ -385,5 +385,5 @@ async fn unknown_api_route_is_404_json() {
     let mut client = Client::new(app());
     let (status, body) = client.get("/api/nope").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
-    assert_eq!(str(&body, &["error"]).as_deref(), Some("Not found."));
+    assert_eq!(str(&body, &["error"]).as_deref(), Some("接口不存在。"));
 }

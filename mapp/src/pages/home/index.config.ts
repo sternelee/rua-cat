@@ -1,6 +1,6 @@
 export default definePageConfig({
   navigationStyle: 'custom',
-  navigationBarTitleText: '撸猫 · 红薯猫',
+  navigationBarTitleText: '猫咪小游戏',
   disableScroll: true,
   backgroundColor: '#fbf5ec',
   backgroundColorTop: '#fbf5ec',

@@ -41,7 +41,7 @@ const GAMES: [GameSpec; 3] = [
     },
     GameSpec {
         id: "brush",
-        name: "Brush Nooli",
+        name: "刷猫挑战",
         unit: "分",
     },
 ];
@@ -245,51 +245,40 @@ pub async fn submit(
         Err(response) => return response,
     };
     if game_spec(&game).is_none() {
-        return err(StatusCode::NOT_FOUND, "Unknown game.");
+        return err(StatusCode::NOT_FOUND, "游戏不存在。");
     }
 
     let body = parse_body(&body);
     let Some(score) = body.get("score").and_then(serde_json::Value::as_i64) else {
-        return err(StatusCode::BAD_REQUEST, "score must be an integer.");
+        return err(StatusCode::BAD_REQUEST, "分数必须是整数。");
     };
     if !(0..=MAX_SCORE).contains(&score) {
-        return err(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "score is outside the allowed range.",
-        );
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "分数超出允许范围。");
     }
     let duration_ms = match body.get("durationMs") {
         None | Some(serde_json::Value::Null) => None,
         Some(value) => match value.as_i64() {
             Some(v) if (0..=MAX_DURATION_MS).contains(&v) => Some(v),
-            Some(_) => {
-                return err(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "durationMs is outside the allowed range.",
-                )
-            }
-            None => return err(StatusCode::BAD_REQUEST, "durationMs must be an integer."),
+            Some(_) => return err(StatusCode::UNPROCESSABLE_ENTITY, "游戏时长超出允许范围。"),
+            None => return err(StatusCode::BAD_REQUEST, "游戏时长必须是整数。"),
         },
     };
     let client_ts = match body.get("clientTs") {
         None | Some(serde_json::Value::Null) => None,
         Some(value) => match value.as_i64() {
             Some(v) => Some(v),
-            None => return err(StatusCode::BAD_REQUEST, "clientTs must be an integer."),
+            None => return err(StatusCode::BAD_REQUEST, "客户端时间戳必须是整数。"),
         },
     };
     let Some(submission_id) = str_field(&body, "submissionId") else {
-        return err(StatusCode::BAD_REQUEST, "submissionId is required.");
+        return err(StatusCode::BAD_REQUEST, "缺少提交标识。");
     };
     let valid_submission = (8..=64).contains(&submission_id.len())
         && submission_id
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     if !valid_submission {
-        return err(
-            StatusCode::BAD_REQUEST,
-            "submissionId has an invalid format.",
-        );
+        return err(StatusCode::BAD_REQUEST, "提交标识格式不正确。");
     }
 
     if let Err(retry_after) = state.check_game_rate(&user.id, &game).await {
@@ -301,7 +290,7 @@ pub async fn submit(
             .header("retry-after", seconds)
             .body(Body::from(
                 serde_json::to_vec(&ErrorResponse {
-                    error: "Too many submissions. Try again later.".into(),
+                    error: "提交太频繁，请稍后再试。".into(),
                 })
                 .unwrap_or_default(),
             ))
@@ -376,10 +365,7 @@ pub async fn submit(
     db.dirty = true;
     match response {
         Some(response) => send(StatusCode::CREATED, &response),
-        None => err(
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Could not save the record.",
-        ),
+        None => err(StatusCode::INTERNAL_SERVER_ERROR, "游戏记录保存失败。"),
     }
 }
 
@@ -394,7 +380,7 @@ pub async fn my_records(
         Err(response) => return response,
     };
     if game_spec(&game).is_none() {
-        return err(StatusCode::NOT_FOUND, "Unknown game.");
+        return err(StatusCode::NOT_FOUND, "游戏不存在。");
     }
     let limit = query
         .get("limit")
@@ -421,7 +407,7 @@ pub async fn leaderboard(
     Query(query): Query<HashMap<String, String>>,
 ) -> Response<Body> {
     if game_spec(&game).is_none() {
-        return err(StatusCode::NOT_FOUND, "Unknown game.");
+        return err(StatusCode::NOT_FOUND, "游戏不存在。");
     }
     // Leaderboard is public. If a token is supplied it must be valid, since it
     // controls the `me` block and row flags.

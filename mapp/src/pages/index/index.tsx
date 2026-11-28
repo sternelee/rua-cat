@@ -156,7 +156,7 @@ export default function Index() {
         onNotice: (text: string) => setNotice(text),
         onReady: () => setStatus('ready'),
         onError: (error: any) => {
-          setNotice(String(error?.message ?? error ?? 'unknown error'))
+          setNotice(String(error?.message ?? error ?? '未知错误，请重试'))
           setStatus((value) => (value === 'ready' ? value : 'failed'))
         },
       })
@@ -535,9 +535,6 @@ export default function Index() {
       <Text className="rua-hint">
         {notice || '用手指在猫身上滑动来抚摸，向右拉动可以拽尾巴。'}
       </Text>
-        <Text className="credit" style={wide(['fontSize', 1.9])}>
-          @zubububu
-        </Text>
       </View>
     </View>
   )

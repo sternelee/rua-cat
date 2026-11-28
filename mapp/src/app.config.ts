@@ -5,7 +5,7 @@ export default defineAppConfig({
     'pages/spcat/index',
     'pages/videos/index'
   ],
-  // 刷猫（Brush Nooli）页面放进分包，素材由后端提供，主包保持轻量
+  // 刷猫挑战页面放进分包，素材由后端提供，主包保持轻量
   subPackages: [
     {
       root: 'packages/brush',
@@ -16,7 +16,7 @@ export default defineAppConfig({
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#fbf5ec',
-    navigationBarTitleText: '撸猫 · 红薯猫',
+    navigationBarTitleText: '猫咪小游戏',
     navigationBarTextStyle: 'black'
   },
   lazyCodeLoading: 'requiredComponents'

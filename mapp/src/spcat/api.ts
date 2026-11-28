@@ -41,13 +41,13 @@ export async function api<T = any>(
   })
   saveCookie(res.header as Record<string, any>)
   if (res.statusCode >= 400) {
-    throw new Error((res.data as any)?.error ?? 'Something went wrong.')
+    throw new Error((res.data as any)?.error ?? '出了点问题，请稍后重试。')
   }
   return res.data as T
 }
 
 export const errText = (e: unknown) =>
-  e instanceof Error ? e.message : 'Something went wrong.'
+  e instanceof Error ? e.message : '出了点问题，请稍后重试。'
 
 export interface Me {
   id: string

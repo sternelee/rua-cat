@@ -27,8 +27,6 @@ export const ASSETS = Object.freeze({
     lunge: `${BASE}/cat-lunge.webp`,
   }),
   brush: `${BASE}/brush.webp`,
-  // Logo 只有 9KB，放主包：主包的绝对路径 /assets/* 是验证过能用的
-  logo: "/assets/brush-logo.png",
   audio: Object.freeze({
     brush: `${BASE}/brush-sound.mp3`,
     hiss: `${BASE}/hiss.mp3`,

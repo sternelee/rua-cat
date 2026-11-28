@@ -1,5 +1,5 @@
 /**
- * Brush Nooli 小程序页面。
+ * 刷猫挑战小程序页面。
  *
  * 逻辑移植自网页版 src/main.js：引擎（engine/）原样复用，
  * 网页版的 DOM 视图（img 猫 + 两层 canvas + 一堆 div HUD）在这里换成
@@ -272,7 +272,7 @@ export default function Brush() {
 
     boot().catch((error: any) => {
       if (disposed) return
-      setFailed(String(error?.message ?? error ?? 'unknown error'))
+      setFailed(String(error?.message ?? error ?? '未知错误，请重试'))
     })
 
     return () => {
@@ -306,7 +306,7 @@ export default function Brush() {
   })
 
   useShareAppMessage(() => ({
-    title: 'Brush Nooli — 刷睡着的猫，别被咬',
+    title: '刷猫挑战——别让睡着的猫醒来',
     path: '/packages/brush/pages/index/index',
   }))
 
@@ -352,7 +352,7 @@ export default function Brush() {
   const note =
     overlay === 'over'
       ? {
-          title: 'Game Over',
+          title: '猫醒了',
           sub: '猫醒了。不怪你，大概。',
           label: '本次得分',
           value: String(finalScore),
@@ -383,10 +383,9 @@ export default function Brush() {
       </View>
 
       <View className="brush-brand">
-        <Image className="brush-logo" src={ASSETS.logo} mode="aspectFit" />
-        <Text className="brush-name">Brush Nooli</Text>
+        <Text className="brush-name">刷猫挑战</Text>
       </View>
-      <Text className="brush-tagline">刷睡着的橘猫，它一睁眼就快跑。</Text>
+      <Text className="brush-tagline">刷睡着的橘猫，它一睁眼就快住手。</Text>
 
       <View
         className="stage"

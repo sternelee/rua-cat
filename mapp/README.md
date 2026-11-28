@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 撸猫模拟器 | `pages/index` | 本仓库网页版 `../index.html` 的移植，渲染引擎逐行一致 |
 | 红薯猫 | `pages/spcat` | spcat.xyz 复刻项目的小程序版，并入前在独立仓库，代码原样迁移，只改了引用路径 |
-| Brush Nooli | `packages/brush/pages/index`（分包） | 刷猫小游戏，从独立 `brushnooli` 仓库迁入，引擎逐行复用 |
+| 刷猫挑战 | `packages/brush/pages/index`（分包） | 刷猫小游戏，从独立 `brushnooli` 仓库迁入，引擎逐行复用 |
 | 猫视频 | `pages/videos` | 从 Rust 后端读取随机视频清单，竖向 Swiper 上下滑动切换 |
 
 ## 运行
@@ -19,7 +19,7 @@ pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页
 ```
 
 微信开发者工具：导入项目选中 `mapp/dist`，AppID 可用测试号。
-`dist/assets/` 由构建脚本自动拷贝（`scripts/postbuild.mjs`），无需手动处理。
+小程序不再携带本地图片素材，远程资源由 `scripts/postbuild.mjs` 同步到 `backend/public/`。
 
 **后端地址**：统一在 `src/config.ts` 的 `API_BASE` 配置，当前生产地址为
 `https://ruacat.leeapps.cn`。微信后台需要把该域名加入 request / downloadFile 合法域名；
@@ -58,17 +58,16 @@ src/
 │   ├── cat/                 # WebGL 毛发猫引擎、GLSL、弹簧动画
 │   └── components/Sheets.tsx
 ├── utils/inset.ts           # 刘海/胶囊避让、返回主页、内联样式工具
-├── packages/brush/          # Brush Nooli 分包（主包已 1.68MB，逼近 2MB 上限）
+├── packages/brush/          # 刷猫挑战分包（图片和音效由后端提供）
 │   ├── engine/              # 游戏引擎：状态机、计分、粒子（从网页版 core/ 逐行复用）
 │   ├── render.js            # 单张 canvas 画完灰尘/影子/猫/毛/刷子
 │   ├── platform.js          # 小程序 / H5 的画布能力差异
 │   ├── audio.js             # InnerAudioContext 音效
 │   ├── assets/              # 猫三态、刷子、音效（随分包发布）
 │   └── pages/index/         # 游戏页
-└── assets/                  # 仅剩 brush-logo.png；撸猫素材和首页入口图都在 backend
 scripts/
 ├── build-assets.mjs         # AVIF 切片 → WebP + 头像 + SVG 图标栅格化，生成 manifest
-└── postbuild.mjs            # 把 src/assets 复制到 dist（Taro 的 copy 在 H5 端不生效）
+└── postbuild.mjs            # 把后端静态资源同步到 backend/public
 ```
 
 两套页面互不干扰：小程序页面样式按页面隔离；撸猫页的类名都带 `rua-` 前缀，
@@ -100,7 +99,7 @@ Taro 在 H5 把组件渲染成自定义元素，React 不会把 style 对象应�
 | — | 自定义导航栏：按胶囊按钮位置避开刘海；竖屏时整块内容垂直居中 |
 | 日文 UI | 全部改为中文（猫名、按钮、提示、页面标题、分享标题） |
 
-## Brush Nooli 页（分包）
+## 刷猫挑战页（分包）
 
 从独立的 `brushnooli` 仓库迁入，引擎五个文件（`engine.js` / `state.js` / `geometry.js` /
 `particles.js` / `config.js`）**逐行复用**，只把 `import "../config.js"` 改成同级的

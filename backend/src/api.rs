@@ -232,7 +232,7 @@ fn ensure_guest(db: &mut Db, sid: &str, cfg: &Config) -> String {
     let player = players::create_player(
         db,
         NewPlayer {
-            name: "Guest".to_string(),
+            name: "游客".to_string(),
             name_lower: None,
             email: None,
             salt: None,
@@ -308,43 +308,37 @@ pub async fn register(
     let Some(username) = str_field(&body, "username") else {
         return err(
             StatusCode::BAD_REQUEST,
-            "Username: 3–20 letters, numbers or underscores.",
+            "用户名需为 3–20 位字母、数字或下划线。",
         );
     };
     let Some(email) = str_field(&body, "email") else {
-        return err(
-            StatusCode::BAD_REQUEST,
-            "Please enter a valid email address.",
-        );
+        return err(StatusCode::BAD_REQUEST, "请输入有效的邮箱地址。");
     };
     let Some(password) = str_field(&body, "password") else {
-        return err(StatusCode::BAD_REQUEST, "Password: at least 8 characters.");
+        return err(StatusCode::BAD_REQUEST, "密码至少需要 8 位。");
     };
 
     if !valid_username(username) {
         return err(
             StatusCode::BAD_REQUEST,
-            "Username: 3–20 letters, numbers or underscores.",
+            "用户名需为 3–20 位字母、数字或下划线。",
         );
     }
     if !valid_email(email) {
-        return err(
-            StatusCode::BAD_REQUEST,
-            "Please enter a valid email address.",
-        );
+        return err(StatusCode::BAD_REQUEST, "请输入有效的邮箱地址。");
     }
     if password.chars().count() < PASSWORD_MIN {
-        return err(StatusCode::BAD_REQUEST, "Password: at least 8 characters.");
+        return err(StatusCode::BAD_REQUEST, "密码至少需要 8 位。");
     }
 
     let name_lower = username.to_lowercase();
     let email_lower = email.to_lowercase();
     for player in db.players.values() {
         if player.name_lower == name_lower {
-            return err(StatusCode::CONFLICT, "That username is taken.");
+            return err(StatusCode::CONFLICT, "该用户名已被使用。");
         }
         if player.email_lower.as_deref() == Some(email_lower.as_str()) {
-            return err(StatusCode::CONFLICT, "That email is already registered.");
+            return err(StatusCode::CONFLICT, "该邮箱已被注册。");
         }
     }
 
@@ -412,7 +406,7 @@ pub async fn login(
     let (Some(username), Some(password)) =
         (str_field(&body, "username"), str_field(&body, "password"))
     else {
-        return err(StatusCode::BAD_REQUEST, "Wrong username or password.");
+        return err(StatusCode::BAD_REQUEST, "用户名或密码不正确。");
     };
 
     let lower = username.to_lowercase();
@@ -430,13 +424,13 @@ pub async fn login(
         });
 
     let Some((id, name, salt, pass_hash)) = found else {
-        return err(StatusCode::UNAUTHORIZED, "Wrong username or password.");
+        return err(StatusCode::UNAUTHORIZED, "用户名或密码不正确。");
     };
     let (Some(salt), Some(pass_hash)) = (salt, pass_hash) else {
-        return err(StatusCode::UNAUTHORIZED, "Wrong username or password.");
+        return err(StatusCode::UNAUTHORIZED, "用户名或密码不正确。");
     };
     if !auth::verify_password(password, &salt, &pass_hash) {
-        return err(StatusCode::UNAUTHORIZED, "Wrong username or password.");
+        return err(StatusCode::UNAUTHORIZED, "用户名或密码不正确。");
     }
 
     let (sid, set_cookie) = resolve_session(&mut db, &headers, true, &cfg);
@@ -573,7 +567,7 @@ pub async fn feed(State(state): State<AppState>, headers: HeaderMap) -> Response
     } else {
         return err(
             StatusCode::TOO_MANY_REQUESTS,
-            "No free potatoes left today. Buy more, or come back tomorrow.",
+            "今天的免费红薯已经用完，明天再来吧。",
         );
     };
 
@@ -608,13 +602,13 @@ pub async fn wallet_nonce(State(state): State<AppState>, headers: HeaderMap) -> 
     let mut db = state.db.lock().await;
     let (sid, set_cookie) = resolve_session(&mut db, &headers, true, &cfg);
     let Some(pid) = current_player(&mut db, sid.as_deref(), &cfg) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     let Some(player) = db.players.get(&pid) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     if !player.is_registered() {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     }
     let name = player.name.clone();
 
@@ -645,7 +639,7 @@ pub async fn wallet_link(
     let mut db = state.db.lock().await;
     let (sid, _) = resolve_session(&mut db, &headers, false, &cfg);
     let Some(pid) = current_player(&mut db, sid.as_deref(), &cfg) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     if !db
         .players
@@ -653,36 +647,30 @@ pub async fn wallet_link(
         .map(Player::is_registered)
         .unwrap_or(false)
     {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     }
 
     let (Some(address), Some(signature)) = (str_field(&body, "address"), signature_bytes(&body))
     else {
-        return err(StatusCode::BAD_REQUEST, "Something went wrong.");
+        return err(StatusCode::BAD_REQUEST, "出了点问题，请稍后重试。");
     };
     let Some(nonce) = sid
         .as_deref()
         .and_then(|sid| db.sessions.get(sid))
         .and_then(|s| s.wallet_nonce.clone())
     else {
-        return err(StatusCode::BAD_REQUEST, "Something went wrong.");
+        return err(StatusCode::BAD_REQUEST, "出了点问题，请稍后重试。");
     };
     let name = db.players[&pid].name.clone();
     if !solana::verify_wallet_signature(address, &wallet_message(&name, &nonce), &signature) {
-        return err(
-            StatusCode::BAD_REQUEST,
-            "Could not verify the wallet signature.",
-        );
+        return err(StatusCode::BAD_REQUEST, "钱包签名验证失败。");
     }
     let taken = db
         .players
         .values()
         .any(|q| q.wallet.as_deref() == Some(address) && q.id != pid);
     if taken {
-        return err(
-            StatusCode::CONFLICT,
-            "That wallet is linked to another account.",
-        );
+        return err(StatusCode::CONFLICT, "该钱包已绑定其他账号。");
     }
 
     if let Some(player) = db.players.get_mut(&pid) {
@@ -704,7 +692,7 @@ pub async fn wallet_unlink(State(state): State<AppState>, headers: HeaderMap) ->
     let mut db = state.db.lock().await;
     let (sid, _) = resolve_session(&mut db, &headers, false, &cfg);
     let Some(pid) = current_player(&mut db, sid.as_deref(), &cfg) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     if !db
         .players
@@ -712,7 +700,7 @@ pub async fn wallet_unlink(State(state): State<AppState>, headers: HeaderMap) ->
         .map(Player::is_registered)
         .unwrap_or(false)
     {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     }
 
     if let Some(player) = db.players.get_mut(&pid) {
@@ -731,16 +719,16 @@ pub async fn checkin(State(state): State<AppState>, headers: HeaderMap) -> Respo
     let mut db = state.db.lock().await;
     let (sid, _) = resolve_session(&mut db, &headers, false, &cfg);
     let Some(pid) = current_player(&mut db, sid.as_deref(), &cfg) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     let Some(player) = db.players.get(&pid) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     if !player.is_registered() {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     }
     if player.wallet.is_none() {
-        return err(StatusCode::BAD_REQUEST, "Connect a wallet first.");
+        return err(StatusCode::BAD_REQUEST, "请先连接钱包。");
     }
 
     // $SPCat holding rewards need an on-chain token. Without one configured
@@ -769,26 +757,26 @@ async fn buy_gated(state: &AppState, headers: &HeaderMap) -> Response<Body> {
     let mut db = state.db.lock().await;
     let (sid, _) = resolve_session(&mut db, headers, false, &cfg);
     let Some(pid) = current_player(&mut db, sid.as_deref(), &cfg) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     let Some(player) = db.players.get(&pid) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     if !player.is_registered() {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     }
     if player.wallet.is_none() {
-        return err(StatusCode::BAD_REQUEST, "Connect a wallet first.");
+        return err(StatusCode::BAD_REQUEST, "请先连接钱包。");
     }
     err(
         StatusCode::BAD_REQUEST,
-        "Buying with $SPCat is not open yet. Come back soon!",
+        "使用 $SPCat 购买的功能尚未开放，敬请期待。",
     )
 }
 
 /// Fallback for unknown `/api/*` paths.
 pub async fn not_found() -> Response<Body> {
-    err(StatusCode::NOT_FOUND, "Not found.")
+    err(StatusCode::NOT_FOUND, "接口不存在。")
 }
 
 /// Health probe used by the smoke test and by container orchestrations.

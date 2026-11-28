@@ -20,14 +20,6 @@ export default defineConfig<'vite'>(async (merge, { command, mode }) => {
     plugins: [],
     defineConstants: {
     },
-    copy: {
-      // 图片资源不经过打包器（canvas.createImage 直接读代码包路径）
-      patterns: [
-        { from: 'src/assets', to: 'dist/assets' }
-      ],
-      options: {
-      }
-    },
     framework: 'react',
     compiler: 'vite',
     mini: {

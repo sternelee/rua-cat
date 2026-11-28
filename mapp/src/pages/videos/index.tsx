@@ -15,6 +15,7 @@ type CatVideo = {
 type Status = 'loading' | 'ready' | 'empty' | 'failed'
 
 const absolute = (path: string) => (/^https?:\/\//.test(path) ? path : `${API_BASE}${path}`)
+const displayTitle = (title: string) => (/[\u4e00-\u9fff]/.test(title) ? title : '猫咪视频')
 
 export default function Videos() {
   const [inset] = useState(safeInset)
@@ -41,7 +42,7 @@ export default function Videos() {
       setCurrent(Math.floor(Math.random() * list.length))
       setStatus('ready')
     } catch (error) {
-      console.error('[videos] load failed', error)
+      console.error('[视频] 清单加载失败', error)
       setStatus('failed')
     }
   }, [])
@@ -88,7 +89,7 @@ export default function Videos() {
         <View className="video-state">
           <Text>还没有猫视频</Text>
           <Text className="video-state-sub">
-            把 mp4 文件放进 backend/videos 后重试
+            稍后再来看看吧
           </Text>
           <View className="video-retry" onClick={load}>
             <Text>重试</Text>
@@ -111,7 +112,6 @@ export default function Videos() {
           className="video-swiper"
           vertical
           circular
-          vertical
           current={current}
           duration={240}
           easingFunction="easeOutCubic"
@@ -155,7 +155,7 @@ export default function Videos() {
 
       {active && status === 'ready' && (
         <View className="video-caption">
-          <Text className="video-caption-title">@{active.title}</Text>
+          <Text className="video-caption-title">{displayTitle(active.title)}</Text>
           <Text className="video-caption-meta">
             {current + 1} / {videos.length} · 上下滑动切换
           </Text>

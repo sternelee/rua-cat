@@ -28,7 +28,7 @@ const ENTRIES: Entry[] = [
   },
   {
     id: 'brush',
-    title: 'Brush Nooli',
+    title: '刷猫挑战',
     subtitle: '刷睡着的橘猫，它一睁眼就快住手',
     image: `${ENTRY_ASSET_BASE}/brush.webp`,
   },
@@ -59,7 +59,7 @@ export default function Home() {
   }, [])
 
   useShareAppMessage(() => ({
-    title: '撸猫 · 红薯猫',
+    title: '今天想撸哪只猫？',
     path: '/pages/home/index',
   }))
 
@@ -103,10 +103,6 @@ export default function Home() {
           </View>
         ))}
       </View>
-
-      <Text className="home-foot">
-        撸猫模拟器 @zubububu · 红薯猫 spcat.xyz 复刻 · Brush Nooli · 猫视频
-      </Text>
     </View>
   )
 }

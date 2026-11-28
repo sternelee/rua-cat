@@ -1,5 +1,5 @@
 /**
- * Sweet Potato Cat 小程序主页面。
+ * 红薯猫小程序主页面。
  * 逻辑移植自网页版 public/js/main.js:摸猫、偷红薯、从篮子拖红薯喂食、
  * 排行榜/事件轮询、背景与主题。
  *
@@ -187,22 +187,22 @@ export default function Index() {
     const m = meRef.current
     if (overBasket(t.clientX, t.clientY)) {
       if (!m) {
-        setBubble('log in to feed me? 🥺')
+        setBubble('登录后才能喂我呀 🥺')
         setSheet('auth')
         return
       }
       if (!canFeed(m)) {
         setBubble(
           m.freeLeft === 0
-            ? 'no more today… zzz'
+            ? '今天的免费红薯没了… 呼噜噜'
             : nextFreeIn(m)
-              ? `next potato in ${formatCountdown(nextFreeIn(m))}…`
-              : 'the basket is empty…',
+              ? `下一份红薯还要等 ${formatCountdown(nextFreeIn(m))}…`
+              : '篮子空了…',
         )
         addToast(
           m.freeLeft === 0
-            ? 'No free potatoes left today. Come back tomorrow.'
-            : `The next free potato is ready in ${formatCountdown(nextFreeIn(m))}.`,
+            ? '今天的免费红薯已经用完，明天再来吧。'
+            : `下一份免费红薯将在 ${formatCountdown(nextFreeIn(m))} 后准备好。`,
         )
         return
       }
@@ -221,7 +221,7 @@ export default function Index() {
     if (engineRef.current?.hit(t.clientX, t.clientY)) {
       setBubble(pick(say.PET_BUBBLE))
     } else {
-      setBubble(pick(['the basket! 🧺', 'potato is in the basket…']))
+      setBubble(pick(['看这里，红薯在篮子里 🧺', '红薯在篮子里…']))
     }
     showHand(true, t.clientX, t.clientY)
   }
@@ -304,7 +304,7 @@ export default function Index() {
     let flights = 0
     for (const ev of events.filter((e) => !e.mine)) {
       if (ev.type === 'join') {
-        addToast(`${ev.name} came by to say hi`)
+        addToast(`${ev.name} 来看看猫了`)
       } else {
         counts.set(ev.name, (counts.get(ev.name) ?? 0) + (ev.count ?? 1))
         for (let i = 0; i < Math.min(ev.count ?? 1, 2) && flights < 4; i++) {
@@ -313,7 +313,7 @@ export default function Index() {
       }
     }
     counts.forEach((count, name) =>
-      addToast(`${name} shared ${count} potato${count > 1 ? 'es' : ''}`))
+      addToast(`${name} 投喂了 ${count} 个红薯`))
   }
 
   const schedulePotatoFlight = (delay: number) => {
@@ -429,10 +429,10 @@ export default function Index() {
     : me.stock > 0
       ? `🍠 × ${me.stock}`
       : free
-        ? '🍠 ready!'
+        ? '可以喂了'
         : me.freeLeft === 0
-          ? 'back tomorrow'
-          : `next in ${formatCountdown(wait)}`
+          ? '明天再来'
+          : `还需 ${formatCountdown(wait)}`
   const showHint = !hintDismissed && me && canFeed(me) && !holding
 
   return (
@@ -485,12 +485,12 @@ export default function Index() {
                   <Text>{basketStateText}</Text>
                 </View>
                 <View className='basketFree'>
-                  <Text>free {me.freeLeft}/{rules?.freePerDay ?? 6} today</Text>
+                  <Text>今日免费 {me.freeLeft}/{rules?.freePerDay ?? 6}</Text>
                 </View>
               </>
             ) : (
               <View className='buyBtn' onClick={() => setSheet('auth')}>
-                <Text>Log in to feed</Text>
+                <Text>登录后喂食</Text>
               </View>
             )}
           </View>
@@ -498,7 +498,7 @@ export default function Index() {
 
         {showHint && (
           <View className='hint'>
-            <Text>grab a potato from the basket 🧺 and bring it to the cat's mouth</Text>
+            <Text>从篮子里拿起红薯 🧺，拖到猫嘴边喂它</Text>
           </View>
         )}
 
@@ -510,7 +510,7 @@ export default function Index() {
       </View>
 
       <View className='bar'>
-        <Text className='barHint'>stroke the cat to pet · hold its potato to take it · feed from the basket</Text>
+        <Text className='barHint'>摸摸猫咪 · 按住红薯可以抢走 · 从篮子拖红薯喂食</Text>
         <View className='tools'>
           <View
             className='iconBtn'
@@ -532,12 +532,12 @@ export default function Index() {
           ) : (
             ready && (
               <View className='pillBtn' onClick={() => setSheet('auth')}>
-                <Text className='pillText'>Log in</Text>
+                <Text className='pillText'>登录</Text>
               </View>
             )
           )}
           <View className='pillBtn mini' onClick={() => setSheet('board')}>
-            <Text className='pillText'>🏆 Top</Text>
+            <Text className='pillText'>🏆 排行榜</Text>
           </View>
           <View
             className='iconBtn'
@@ -546,7 +546,7 @@ export default function Index() {
             <Text className='toolGlyph'>{muted ? '🔇' : '🔊'}</Text>
           </View>
           <View className='pillBtn mini' onClick={() => setSheet('help')}>
-            <Text className='pillText'>? Help</Text>
+            <Text className='pillText'>帮助</Text>
           </View>
         </View>
       </View>

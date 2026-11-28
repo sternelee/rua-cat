@@ -1,18 +1,18 @@
-/** 猫咪台词(与网页版一致)。 */
-export const IDLE = ['mrrp?', 'is that a potato…', 'purrr…', '*sniff sniff*', 'hungry…']
-export const WIDE = ['!!', 'ooh…', '*stares*']
-export const EATING = ['nom nom', 'purrrr', 'so warm…', 'more please', 'mmm']
-export const NOM = ['nom', 'nom nom', 'munch', 'mmm']
-export const PET_FX = ['♡', '♡', 'mofu~', 'purr~', 'fuwa…', '♡']
-export const PET_BUBBLE = ['purrr~', 'mofu mofu…', 'nyaa~ ♡', 'more pats pls', '*melts*', 'do not stop.']
-export const STEAL_TAKEN = ['m-my potato…', 'give it back… 🥺', 'nooo…', '*sniffle*']
-export const STEAL_GIVEN = ['uwu ♡', 'potato!! ♡', 'never again pls']
+/** 猫咪台词（小程序中文版）。 */
+export const IDLE = ['喵呜？', '那是不是红薯…', '呼噜呼噜…', '闻闻…', '有点饿了…']
+export const WIDE = ['！！', '哦哦…', '盯——']
+export const EATING = ['吧唧吧唧', '呼噜噜', '暖暖的…', '再来一口', '真香']
+export const NOM = ['吧唧', '吧唧吧唧', '咀嚼', '真香']
+export const PET_FX = ['♡', '♡', '舒服~', '呼噜~', '软乎乎…', '♡']
+export const PET_BUBBLE = ['呼噜噜~', '软乎乎…', '喵啊~ ♡', '再摸一会儿嘛', '融化了…', '不要停呀。']
+export const STEAL_TAKEN = ['我、我的红薯…', '还给我嘛… 🥺', '不要啊…', '吸鼻子…']
+export const STEAL_GIVEN = ['嘿嘿 ♡', '是红薯！！♡', '下次别抢啦']
 
 export const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)]
 
 export const compactNumber = (n: number): string => {
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M`
-  if (n >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}K`
+  if (n >= 1e8) return `${(n / 1e8).toFixed(1).replace(/\.0$/, '')}亿`
+  if (n >= 1e4) return `${(n / 1e4).toFixed(1).replace(/\.0$/, '')}万`
   return String(n)
 }
 

@@ -103,21 +103,21 @@ fn bearer_token(headers: &HeaderMap) -> Option<String> {
 /// Resolve a bearer token to a non-banned user.
 pub async fn authorize(state: &AppState, headers: &HeaderMap) -> Result<WeappUser, Response<Body>> {
     let Some(token) = bearer_token(headers) else {
-        return Err(err(StatusCode::UNAUTHORIZED, "Please log in."));
+        return Err(err(StatusCode::UNAUTHORIZED, "请先登录。"));
     };
     let hash = token_hash(&token);
     let db = state.db.lock().await;
     let Some(token_info) = db.tokens.get(&hash) else {
-        return Err(err(StatusCode::UNAUTHORIZED, "Please log in."));
+        return Err(err(StatusCode::UNAUTHORIZED, "请先登录。"));
     };
     if token_info.expires_at <= now_ms() {
-        return Err(err(StatusCode::UNAUTHORIZED, "Please log in."));
+        return Err(err(StatusCode::UNAUTHORIZED, "请先登录。"));
     }
     let Some(user) = db.users.get(&token_info.user_id) else {
-        return Err(err(StatusCode::UNAUTHORIZED, "Please log in."));
+        return Err(err(StatusCode::UNAUTHORIZED, "请先登录。"));
     };
     if user.banned {
-        return Err(err(StatusCode::FORBIDDEN, "This account is banned."));
+        return Err(err(StatusCode::FORBIDDEN, "该账号已被封禁。"));
     }
     Ok(user.clone())
 }
@@ -143,7 +143,7 @@ pub async fn login(State(state): State<AppState>, body: Bytes) -> Response<Body>
         .map(str::trim)
         .filter(|c| !c.is_empty())
     else {
-        return err(StatusCode::BAD_REQUEST, "Missing login code.");
+        return err(StatusCode::BAD_REQUEST, "缺少微信登录凭证。");
     };
     let nickname = clean_nickname(str_field(&body, "nickname"));
 
@@ -158,30 +158,18 @@ pub async fn login(State(state): State<AppState>, body: Bytes) -> Response<Body>
     let session = match session {
         Ok(value) => value,
         Err(WechatLoginError::NotConfigured) => {
-            return err(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "WeChat login is not configured.",
-            )
+            return err(StatusCode::SERVICE_UNAVAILABLE, "微信登录尚未配置。")
         }
         Err(WechatLoginError::InvalidCode(_)) => {
-            return err(
-                StatusCode::UNAUTHORIZED,
-                "Login code is invalid or expired.",
-            )
+            return err(StatusCode::UNAUTHORIZED, "微信登录凭证无效或已过期。")
         }
         Err(WechatLoginError::Upstream(_)) => {
-            return err(
-                StatusCode::BAD_GATEWAY,
-                "WeChat login is temporarily unavailable.",
-            )
+            return err(StatusCode::BAD_GATEWAY, "微信登录暂时不可用，请稍后重试。")
         }
     };
 
     let Some(openid) = session.get("openid").and_then(Value::as_str) else {
-        return err(
-            StatusCode::BAD_GATEWAY,
-            "WeChat login returned an invalid response.",
-        );
+        return err(StatusCode::BAD_GATEWAY, "微信登录返回了异常数据。");
     };
     let unionid = session
         .get("unionid")
@@ -221,7 +209,7 @@ pub async fn login(State(state): State<AppState>, body: Bytes) -> Response<Body>
         }
     };
     if user.banned {
-        return err(StatusCode::FORBIDDEN, "This account is banned.");
+        return err(StatusCode::FORBIDDEN, "该账号已被封禁。");
     }
 
     let token = new_token();
@@ -261,7 +249,7 @@ pub async fn me(State(state): State<AppState>, headers: HeaderMap) -> Response<B
 
 pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Response<Body> {
     let Some(token) = bearer_token(&headers) else {
-        return err(StatusCode::UNAUTHORIZED, "Please log in.");
+        return err(StatusCode::UNAUTHORIZED, "请先登录。");
     };
     let mut db = state.db.lock().await;
     db.tokens.remove(&token_hash(&token));
