@@ -154,6 +154,7 @@ mod tests {
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response.headers().get("cache-control").unwrap(), "no-cache");
+        assert_eq!(response.headers().get("access-control-allow-origin").unwrap(), "*");
         assert_eq!(
             response.headers().get("content-type").unwrap(),
             "application/javascript; charset=utf-8"

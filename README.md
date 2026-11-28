@@ -25,5 +25,5 @@ rua-cat/
 ```
 
 撸猫网页版与小程序版共用同一套素材（`mapp/scripts/build-assets.mjs` 从 `src/assets.js`
-转码出小程序用的 WebP），网页版改了素材后记得在小程序里跑一次 `pnpm assets`。
+转码出 WebP），产物写到 `backend/public/cat-sim/`，由 Rust 后端通过 `/cat-sim/*` 提供；网页版改了素材后记得在小程序里跑一次 `pnpm assets`。
 Brush Nooli 的素材独立放在 `mapp/src/packages/brush/assets/`，随分包一起发布。

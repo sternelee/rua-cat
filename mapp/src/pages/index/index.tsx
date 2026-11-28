@@ -8,7 +8,7 @@ import Taro, {
 } from '@tarojs/taro'
 import { createScene } from '../../engine/scene'
 import { probeCompositing } from '../../engine/platform'
-import { CATS, iconPath } from '../../engine/manifest'
+import { CATS, iconPath, thumbPath } from '../../engine/manifest'
 import { safeInset, goHome, css } from '../../utils/inset'
 import './index.scss'
 
@@ -319,7 +319,7 @@ export default function Index() {
       <Image
         className="chip-image"
         style={wide(['width', 8.9], ['height', 8.9])}
-        src={`/assets/thumb/${cat.id}.webp`}
+        src={thumbPath(cat.id)}
         mode="aspectFill"
       />
       <Text className="chip-label">{cat.label}</Text>

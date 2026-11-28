@@ -157,15 +157,30 @@ function imageLoader() {
   return loader;
 }
 
-/** 载入代码包内的图片（已由 scripts/build-assets.mjs 生成）。 */
+/** 远程图片在进程内只下载一次；下载到本地临时文件后再交给 canvas。 */
+const remoteImageCache = new Map();
+
+async function resolveImageSource(path) {
+  if (!/^https?:\/\//.test(path)) return path;
+  if (remoteImageCache.has(path)) return remoteImageCache.get(path);
+  const response = await Taro.downloadFile({ url: path });
+  if (response.statusCode !== 200 || !response.tempFilePath) {
+    throw new Error(`图片下载失败(${response.statusCode}): ${path}`);
+  }
+  remoteImageCache.set(path, response.tempFilePath);
+  return response.tempFilePath;
+}
+
+/** 载入后端或代码包内的图片（已由 scripts/build-assets.mjs 生成）。 */
 export async function loadImage(path) {
+  const source = await resolveImageSource(path);
   const node = imageLoader();
   const image = node.createImage();
   await new Promise((resolve, reject) => {
     image.onload = resolve;
     image.onerror = (event) =>
       reject(event?.errMsg ? new Error(event.errMsg) : new Error("无此图片"));
-    image.src = path;
+    image.src = source;
   });
   return image;
 }

@@ -1,4 +1,5 @@
 // 该文件由 scripts/build-assets.mjs 生成，请勿手改。
+import { CAT_ASSET_BASE } from "../config";
 export const CATS = [
   {
     "id": "kuro",
@@ -178,8 +179,10 @@ export const ASSETS = {
   }
 };
 
-export const assetPath = (name) => `/assets/${name}.webp`;
+export const assetPath = (name) => `${CAT_ASSET_BASE}/${name}.webp`;
 
 export const ICONS = ["cat-small","cat-large","body-thin","body-wide","moon","sun","sound-off","sound-on","adjust","reload","back"];
 
-export const iconPath = (name, tone) => `/assets/icons/${name}-${tone}.png`;
+export const iconPath = (name, tone) => `${CAT_ASSET_BASE}/icons/${name}-${tone}.png`;
+
+export const thumbPath = (id) => `${CAT_ASSET_BASE}/thumb/${id}.webp`;

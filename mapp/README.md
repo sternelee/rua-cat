@@ -27,7 +27,7 @@ pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页
 
 **Rust 后端**：`cd backend && cargo run --release` 同样监听 3000。执行 `pnpm build:weapp` 时，
 `scripts/postbuild.mjs` 会把 `src/spcat/public` 同步到 `../backend/public`，猫模型和贴图即可由 Rust 服务直接提供；
-该目录是生成物，不提交。
+该目录是生成物，不提交。撸猫素材则生成到 `backend/public/cat-sim`，通过 `src/config.ts` 的 `CAT_ASSET_BASE` 加载。
 
 ## 结构
 

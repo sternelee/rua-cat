@@ -2,7 +2,7 @@
  * 把网页版 src/assets.js 里的 AVIF 切片转成小程序能稳定解码的 WebP。
  *
  * 网页版用 `new Image()` + Blob 直接吃 AVIF；小程序 canvas.createImage() 对
- * AVIF 支持不稳，所以统一在构建期转码，产物放 src/assets/。
+ * AVIF 支持不稳，所以统一在构建期转码，产物放 backend/public/cat-sim/，
  *
  * 切片本身只是「猫的包围盒」区域（还带一点自带缩放），网页版 photos.js 会把
  * 它贴回整张 W×H 的透明画布上。这里复现同一套坐标，保证引擎拿到的归一化
@@ -18,7 +18,8 @@ import sharp from "sharp";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
 const source = join(root, "..", "src", "assets.js");
-const outDir = join(root, "src", "assets");
+// 撸猫素材不再进小程序主包，直接生成到 Rust 后端的 /cat-sim 静态命名空间。
+const outDir = join(root, "..", "backend", "public", "cat-sim");
 
 const { directory, photos } = await import(source);
 
@@ -114,7 +115,7 @@ for (const [id] of cats) {
     .webp({ quality: 82 })
     .toFile(join(thumbs, `${id}.webp`));
 }
-console.log("\n头像 → src/assets/thumb/");
+console.log("\n头像 → backend/public/cat-sim/thumb/");
 
 // ---------------------------------------------------------------------------
 // 界面图标：网页版用内联 SVG symbol（index.html），小程序没有 <use>，
@@ -184,9 +185,10 @@ for (const [name, { svg, size }] of Object.entries(icons))
       .png()
       .toFile(join(iconDir, `${name}-${tone}.png`));
   }
-console.log("图标 → src/assets/icons/");
+console.log("图标 → backend/public/cat-sim/icons/");
 
 const generated = `// 该文件由 scripts/build-assets.mjs 生成，请勿手改。
+import { CAT_ASSET_BASE } from "../config";
 export const CATS = ${JSON.stringify(
   cats.map(([id, label]) => ({ id, label, tail: `${id}-tail` })),
   null,
@@ -195,17 +197,19 @@ export const CATS = ${JSON.stringify(
 
 export const ASSETS = ${JSON.stringify(manifest, null, 2)};
 
-export const assetPath = (name) => \`/assets/\${name}.webp\`;
+export const assetPath = (name) => \`\${CAT_ASSET_BASE}/\${name}.webp\`;
 
 export const ICONS = ${JSON.stringify(Object.keys(icons))};
 
-export const iconPath = (name, tone) => \`/assets/icons/\${name}-\${tone}.png\`;
+export const iconPath = (name, tone) => \`\${CAT_ASSET_BASE}/icons/\${name}-\${tone}.png\`;
+
+export const thumbPath = (id) => \`\${CAT_ASSET_BASE}/thumb/\${id}.webp\`;
 `;
 
 await mkdir(join(root, "src", "engine"), { recursive: true });
 await writeFile(join(root, "src", "engine", "manifest.js"), generated);
 
 console.log(
-  `\n合计 ${names.length} 张，${(total / 1024).toFixed(0)} KB → src/assets/`,
+  `\n合计 ${names.length} 张，${(total / 1024).toFixed(0)} KB → backend/public/cat-sim/`,
 );
 console.log("manifest → src/engine/manifest.js");

@@ -134,6 +134,8 @@ pub async fn serve(state: &AppState, method: &Method, uri: &Uri) -> Response<Bod
     let mut builder = Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, mime_for(&extension))
+        // H5 会把这些图片画进 canvas，必须允许跨域读取。
+        .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
         .header(header::CACHE_CONTROL, cache)
         .header(header::CONTENT_LENGTH, bytes.len());
 

@@ -55,7 +55,7 @@ cd mapp
 pnpm build:weapp
 ```
 
-构建会把 `../src/spcat/public` 镜像到 `backend/public`，后端默认就从这里提供 `/cat/*`、`/props/*`、`/bg/*` 和网页版。需要改用其他目录时再设置 `SPCAT_PUBLIC_DIR`。
+构建会把 `../src/spcat/public` 镜像到 `backend/public`，并把撸猫素材生成到 `backend/public/cat-sim`。后端默认提供 `/cat/*`、`/props/*`、`/bg/*`、`/cat-sim/*` 和网页版。需要改用其他目录时再设置 `SPCAT_PUBLIC_DIR`。
 
 ## 模块结构
 

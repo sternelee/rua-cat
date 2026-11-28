@@ -2,7 +2,7 @@
  * 把 src/assets 复制到 dist/assets。
  * Taro 的 copy 配置在小程序端可用，H5 端不生效，统一在构建后自己复制一次。
  */
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -21,11 +21,14 @@ await cp(brushFrom, brushTo, { recursive: true });
 console.log("brush assets → dist/packages/brush/assets");
 
 // Rust 后端静态目录：小程序会向 localhost:3000 请求 /cat/*、/props/*、/bg/*。
-// 每次构建都从 src/spcat/public 重新镜像，先清空避免已删除的旧素材残留。
+// 红薯猫素材逐项镜像，保留 assets 阶段已生成的 backend/public/cat-sim。
 const repoRoot = join(root, "..");
 const backendPublicFrom = join(repoRoot, "src", "spcat", "public");
 const backendPublicTo = join(repoRoot, "backend", "public");
-await rm(backendPublicTo, { recursive: true, force: true });
 await mkdir(backendPublicTo, { recursive: true });
-await cp(backendPublicFrom, backendPublicTo, { recursive: true });
-console.log("spcat public → backend/public");
+for (const entry of await readdir(backendPublicFrom)) {
+  const target = join(backendPublicTo, entry);
+  await rm(target, { recursive: true, force: true });
+  await cp(join(backendPublicFrom, entry), target, { recursive: true });
+}
+console.log("spcat public → backend/public (preserving cat-sim)");

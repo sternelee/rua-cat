@@ -48,6 +48,8 @@ export function softBlur(ctx, width, height, radius, draw) {
 export async function loadImage(path) {
   const image = new Image();
   image.decoding = "async";
+  // 后端跨域提供素材；否则图片画进 canvas 后画布会被污染。
+  if (/^https?:\/\//.test(path)) image.crossOrigin = "anonymous";
   image.src = path;
   await (image.decode
     ? image.decode()
