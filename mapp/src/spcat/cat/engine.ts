@@ -834,13 +834,11 @@ void main(){gl_FragColor=texture2D(uSprite,vUv)*uTint;}`],
     bindMesh(modelMesh)
     // 自适应画质:帧耗时过长时降分辨率/壳层数。
     frameAvg = damp(frameAvg, dt, dt, 1.5)
-    if (time > 1.2 && time - lastAdapt > 1 && frameAvg > 0.024 && (resScale > 0.55 || shells > 8)) {
-      if (resScale > 0.55 && (resScale > 0.8 || shells <= 12)) {
-        resScale = Math.max(0.55, resScale - 0.15)
-        resize()
-      } else {
-        shells = Math.max(8, shells - 4)
-      }
+    // 自适应画质：只降壳层数，绝不在渲染循环里改 canvas 尺寸。
+    // 修改 canvas.width/height 会重置 WebGL 上下文状态（纹理绑定、viewport 全丢），
+    // 导致猫纹理采样失败、只剩胡须。真机帧耗时高时尤其明显。
+    if (time > 1.2 && time - lastAdapt > 1 && frameAvg > 0.024 && shells > 8) {
+      shells = Math.max(8, shells - 4)
       lastAdapt = time
       frameAvg = 0.016
     }
