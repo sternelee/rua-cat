@@ -6,7 +6,7 @@ import { CAT_ASSET_BASE } from '../../config'
 import './index.scss'
 
 type Entry = {
-  id: 'rua' | 'spcat' | 'brush'
+  id: 'rua' | 'spcat' | 'brush' | 'videos'
   title: string
   subtitle: string
   image: string
@@ -32,12 +32,19 @@ const ENTRIES: Entry[] = [
     subtitle: '刷睡着的橘猫，它一睁眼就快住手',
     image: '/assets/entry/brush.webp',
   },
+  {
+    id: 'videos',
+    title: '猫视频',
+    subtitle: '随机看猫咪视频，上下滑动切换',
+    image: `${CAT_ASSET_BASE}/thumb/mugi.webp`,
+  },
 ]
 
 const URLS: Record<Entry['id'], string> = {
   rua: '/pages/index/index',
   spcat: '/pages/spcat/index',
   brush: '/packages/brush/pages/index/index',
+  videos: '/pages/videos/index',
 }
 
 export default function Home() {
@@ -98,7 +105,7 @@ export default function Home() {
       </View>
 
       <Text className="home-foot">
-        撸猫模拟器 @zubububu · 红薯猫 spcat.xyz 复刻 · Brush Nooli
+        撸猫模拟器 @zubububu · 红薯猫 spcat.xyz 复刻 · Brush Nooli · 猫视频
       </Text>
     </View>
   )

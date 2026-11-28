@@ -33,6 +33,8 @@ pub struct Rules {
 pub struct Config {
     pub port: u16,
     pub public_dir: PathBuf,
+    /// 猫视频预置目录；把 mp4/webm/mov 文件放进来即可。
+    pub video_dir: PathBuf,
     pub data_dir: PathBuf,
     pub db_file: PathBuf,
     pub rules: Rules,
@@ -100,6 +102,9 @@ impl Config {
         Self {
             port,
             public_dir,
+            video_dir: get("SPCAT_VIDEO_DIR")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("videos")),
             data_dir,
             db_file,
             rules,

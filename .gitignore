@@ -13,3 +13,7 @@ backend/target/
 
 # pnpm build:weapp 同步生成的 Rust 后端静态资源
 backend/public/
+
+# 猫视频文件较大，目录保留但不默认提交素材
+backend/videos/*
+!backend/videos/README.md

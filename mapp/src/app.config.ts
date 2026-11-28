@@ -2,9 +2,10 @@ export default defineAppConfig({
   pages: [
     'pages/home/index',
     'pages/index/index',
-    'pages/spcat/index'
+    'pages/spcat/index',
+    'pages/videos/index'
   ],
-  // 刷猫（Brush Nooli）连素材一起放进分包：主包已经 1.66MB，逼近 2MB 上限
+  // 刷猫（Brush Nooli）连素材一起放进分包，主包保持轻量
   subPackages: [
     {
       root: 'packages/brush',

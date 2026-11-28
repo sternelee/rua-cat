@@ -1,0 +1,138 @@
+.cat-videos {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+}
+
+.video-swiper,
+.video-slide {
+  width: 100%;
+  height: 100vh;
+}
+
+.video-player,
+.video-placeholder {
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.video-poster {
+  width: 100%;
+  height: 100%;
+}
+
+.video-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 0 28rpx 20rpx;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), transparent);
+  pointer-events: none;
+}
+
+.video-back,
+.video-shuffle {
+  flex: none;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999rpx;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1rpx solid rgba(255, 255, 255, 0.18);
+}
+
+.video-back {
+  width: 64rpx;
+  height: 64rpx;
+  font-size: 48rpx;
+  line-height: 1;
+}
+
+.video-shuffle {
+  padding: 0 22rpx;
+  height: 56rpx;
+  font-size: 22rpx;
+}
+
+.video-heading {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+}
+
+.video-heading-title {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.video-heading-sub {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.video-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  padding: 48rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), transparent);
+  pointer-events: none;
+}
+
+.video-caption-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  text-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.8);
+}
+
+.video-caption-meta {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.video-state {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20rpx;
+  padding: 0 64rpx;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 30rpx;
+}
+
+.video-state-sub {
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.video-retry {
+  margin-top: 12rpx;
+  padding: 16rpx 44rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1rpx solid rgba(255, 255, 255, 0.18);
+  font-size: 24rpx;
+}

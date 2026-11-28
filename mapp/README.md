@@ -1,12 +1,13 @@
 # rua-cat 小程序版（Taro + React）
 
-一个包里装了三只猫，主界面三个入口：
+一个包里装了三个猫咪游戏和一个猫视频端，主界面四个入口：
 
 | 入口 | 页面 | 来源 |
 | --- | --- | --- |
 | 撸猫模拟器 | `pages/index` | 本仓库网页版 `../index.html` 的移植，渲染引擎逐行一致 |
 | 红薯猫 | `pages/spcat` | spcat.xyz 复刻项目的小程序版，并入前在独立仓库，代码原样迁移，只改了引用路径 |
 | Brush Nooli | `packages/brush/pages/index`（分包） | 刷猫小游戏，从独立 `brushnooli` 仓库迁入，引擎逐行复用 |
+| 猫视频 | `pages/videos` | 从 Rust 后端读取随机视频清单，竖向 Swiper 上下滑动切换 |
 
 ## 运行
 
@@ -28,6 +29,15 @@ pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页
 **Rust 后端**：`cd backend && cargo run --release` 同样监听 3000。执行 `pnpm build:weapp` 时，
 `scripts/postbuild.mjs` 会把 `src/spcat/public` 同步到 `../backend/public`，猫模型和贴图即可由 Rust 服务直接提供；
 该目录是生成物，不提交。撸猫素材则生成到 `backend/public/cat-sim`，通过 `src/config.ts` 的 `CAT_ASSET_BASE` 加载。
+
+## 猫视频
+
+首页第 4 个入口进入 `pages/videos`。页面从 `${API_BASE}/api/videos` 获取随机清单，
+用竖向 `Swiper` 上下滑动切换；只给当前项创建 `Video` 上下文，避免多个播放器同时解码。
+
+视频文件放在 `backend/videos/`，支持 `mp4 / m4v / webm / mov`，可选同名
+`webp / jpg / jpeg / png` 封面。后端 `/videos/:file` 支持 HTTP Range，可拖动进度。
+真机调试时要把视频域名加入微信后台的 **request / downloadFile 合法域名**。
 
 ## 结构
 

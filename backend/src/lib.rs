@@ -26,6 +26,7 @@ pub mod solana;
 pub mod state;
 pub mod static_files;
 pub mod store;
+pub mod videos;
 pub mod weapp_auth;
 
 use axum::body::Body;
@@ -37,6 +38,9 @@ pub use state::AppState;
 /// Build the complete application router.
 pub fn build_router(state: AppState) -> Router {
     Router::new()
+        // Cat videos
+        .route("/api/videos", get(videos::list))
+        .route("/videos/:file", get(videos::serve).head(videos::serve))
         // Health probe (not part of the public contract, used by the smoke test).
         .route("/api/health", get(api::health))
         // WeChat mini-program users
@@ -154,7 +158,13 @@ mod tests {
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response.headers().get("cache-control").unwrap(), "no-cache");
-        assert_eq!(response.headers().get("access-control-allow-origin").unwrap(), "*");
+        assert_eq!(
+            response
+                .headers()
+                .get("access-control-allow-origin")
+                .unwrap(),
+            "*"
+        );
         assert_eq!(
             response.headers().get("content-type").unwrap(),
             "application/javascript; charset=utf-8"

@@ -43,6 +43,7 @@ cargo run --release
 | `SPCAT_WEAPP_SECRET` | — | 微信小程序 secret |
 | `SPCAT_WEAPP_TOKEN_TTL_MS` | 30 天 | 登录 token 有效期 |
 | `SPCAT_GAME_RATE_PER_MIN` | `10` | 每用户每游戏每分钟最多提交次数 |
+| `SPCAT_VIDEO_DIR` | `backend/videos` | 猫视频文件目录 |
 | `SPCAT_FREE_EVERY_MS` | `0` | 红薯猫免费红薯冷却（0 = 不限制） |
 | `SPCAT_TOKEN_READY` | 关 | 置 `1` 表示 $SPCat 已上线 |
 | `SPCAT_MINT` | — | $SPCat mint 地址 |
@@ -103,6 +104,25 @@ POST /api/weapp/login    { code, nickname? } → { token, user, isNew, expiresAt
 GET  /api/weapp/me       Bearer              → { user }
 POST /api/weapp/logout   Bearer              → { ok: true }
 ```
+
+## 猫视频
+
+把视频放进 `backend/videos/`（推荐 H.264 + AAC 的 MP4），可选放同名封面：
+
+```text
+backend/videos/
+├── 可爱小猫.mp4
+├── 猫咪打滚.mp4
+└── 猫咪打滚.webp
+```
+
+```
+GET /api/videos       → { videos: [{ id, title, url, poster? }], notice }  随机顺序
+GET /videos/:file     → 视频/封面，支持 Range，可拖动进度
+```
+
+目录和文件名会自动生成清单；文件名即标题，`_` 和 `-` 显示为空格。
+视频文件默认不提交 git（`backend/videos/*` 已忽略），目录说明会保留。
 
 ## 三游戏记录 API
 

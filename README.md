@@ -1,14 +1,14 @@
 # rua-cat
 
-一个仓库装了三只猫的三个端：
+一个仓库装了三个猫咪游戏和一个猫视频端：
 
 | 目录 | 内容 | 运行 |
 | --- | --- | --- |
 | `index.html` + `src/*.js`、`src/cats/`、`src/hands/` | **撸猫模拟器网页版**（@zubububu 的复刻，纯静态、零依赖） | 任意静态服务器指向仓库根目录，如 `python3 -m http.server 8000` |
 | `src/brushnooli/` | **Brush Nooli 网页版**（刷猫小游戏，纯静态、零依赖） | 静态服务器指向该目录，如 `python3 -m http.server 8001` |
-| `mapp/` | **微信小程序版**（Taro 4 + React），主页三个入口：撸猫模拟器 / 红薯猫 / Brush Nooli | 见 [mapp/README.md](mapp/README.md) |
+| `mapp/` | **微信小程序版**（Taro 4 + React），主页四个入口：撸猫模拟器 / 红薯猫 / Brush Nooli / 猫视频 | 见 [mapp/README.md](mapp/README.md) |
 | `src/spcat/` | **红薯猫网页版 + Node 参考后端**（spcat.xyz 复刻，零依赖 Node） | 仓库根目录 `npm start` → http://localhost:3000 ，详见 [src/spcat/README.md](src/spcat/README.md) |
-| `backend/` | **Rust 统一后端**：微信登录、三游戏记录/排行榜、红薯猫兼容 API；远程依赖 `wechat-rs` 的 code2Session | `cd backend && cargo run --release` → http://localhost:3000 ，详见 [backend/README.md](backend/README.md) |
+| `backend/` | **Rust 统一后端**：微信登录、三游戏记录/排行榜、猫视频清单/流媒体、红薯猫兼容 API；远程依赖 `wechat-rs` 的 code2Session | `cd backend && cargo run --release` → http://localhost:3000 ，详见 [backend/README.md](backend/README.md) |
 
 ```
 rua-cat/
