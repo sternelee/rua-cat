@@ -9,3 +9,6 @@ export const API_BASE = 'http://localhost:3000'
 
 /** 撸猫模拟器素材命名空间，避免和红薯猫的 /cat/* 冲突。 */
 export const CAT_ASSET_BASE = `${API_BASE}/cat-sim`
+
+/** 首页入口图也统一由后端提供。 */
+export const ENTRY_ASSET_BASE = `${API_BASE}/entry`

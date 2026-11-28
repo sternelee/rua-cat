@@ -28,7 +28,7 @@ pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页
 
 **Rust 后端**：`cd backend && cargo run --release` 同样监听 3000。执行 `pnpm build:weapp` 时，
 `scripts/postbuild.mjs` 会把 `src/spcat/public` 同步到 `../backend/public`，猫模型和贴图即可由 Rust 服务直接提供；
-该目录是生成物，不提交。撸猫素材则生成到 `backend/public/cat-sim`，通过 `src/config.ts` 的 `CAT_ASSET_BASE` 加载。
+该目录是生成物，不提交。撸猫素材生成到 `backend/public/cat-sim`，首页入口图源文件在 `backend/assets/entry`，都由后端通过远程路径提供。
 
 ## 猫视频
 
@@ -66,7 +66,7 @@ src/
 │   ├── audio.js             # InnerAudioContext 音效
 │   ├── assets/              # 猫三态、刷子、音效（随分包发布）
 │   └── pages/index/         # 游戏页
-└── assets/                  # 撸猫的 WebP、头像、图标；assets/entry/ 是入口卡片图
+└── assets/                  # 仅剩 brush-logo.png；撸猫素材和首页入口图都在 backend
 scripts/
 ├── build-assets.mjs         # AVIF 切片 → WebP + 头像 + SVG 图标栅格化，生成 manifest
 └── postbuild.mjs            # 把 src/assets 复制到 dist（Taro 的 copy 在 H5 端不生效）

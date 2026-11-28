@@ -32,3 +32,13 @@ for (const entry of await readdir(backendPublicFrom)) {
   await cp(join(backendPublicFrom, entry), target, { recursive: true });
 }
 console.log("spcat public → backend/public (preserving cat-sim)");
+
+// 后端托管的首页入口图：源文件在 backend/assets，生成物进 backend/public。
+const backendAssetsFrom = join(repoRoot, "backend", "assets");
+await mkdir(backendAssetsFrom, { recursive: true });
+for (const entry of await readdir(backendAssetsFrom)) {
+  const target = join(backendPublicTo, entry);
+  await rm(target, { recursive: true, force: true });
+  await cp(join(backendAssetsFrom, entry), target, { recursive: true });
+}
+console.log("backend assets → backend/public");
