@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Image, Text, View } from '@tarojs/components'
 import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { safeInset, css } from '../../utils/inset'
+import { CAT_ASSET_BASE } from '../../config'
 import './index.scss'
 
 type Entry = {
@@ -17,7 +18,7 @@ const ENTRIES: Entry[] = [
     id: 'rua',
     title: '撸猫模拟器',
     subtitle: '抚摸 13 只猫，拽尾巴，听呼噜声',
-    image: '/assets/kuro.webp',
+    image: `${CAT_ASSET_BASE}/thumb/kuro.webp`,
   },
   {
     id: 'spcat',
