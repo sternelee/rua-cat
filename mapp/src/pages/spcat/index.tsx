@@ -3,6 +3,9 @@
  * 逻辑移植自网页版 public/js/main.js:摸猫、偷红薯、从篮子拖红薯喂食、
  * 排行榜/事件轮询、背景与主题。
  *
+ * 登录态走微信登录（src/auth/weapp.ts）：未登录点篮子会直接触发微信登录，
+ * 登录成功后自动喂食；账户 / 喂食 / 排行榜全部用 /api/weapp/* 与 /api/games/*。
+ *
  * 渲染架构:猫 + 所有需要浮在猫上方的元素(手/红薯/气泡/飘字/彩带/碎屑)
  * 全部由 cat/engine 在同一个 WebGL 上下文里绘制 —— webgl canvas 在部分
  * 环境(开发者工具/部分安卓)会置顶于所有 View,cover-view 也压不住,
@@ -11,14 +14,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Canvas } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { endpoints, Me, Rules, Stats } from '../../spcat/api'
+import { endpoints, Stats } from '../../spcat/api'
+import {
+  SpcatBest,
+  SpcatPublicMe as Me,
+  SpcatRules as Rules,
+  ensureWeappLogin,
+  errText,
+  getStoredWeappUser,
+  isWeappUnauthorized,
+  logout as weappLogout,
+  spcatFeed,
+  spcatMe,
+} from '../../auth/weapp'
 import { asset } from '../../spcat/config'
 import * as audio from '../../spcat/audio'
 import * as say from '../../spcat/phrases'
 import { pick, formatCountdown } from '../../spcat/phrases'
 import { createCatEngine, CatEngine, HandPose } from '../../spcat/cat/engine'
+import { LeaderboardSheet } from '../../components/Leaderboard'
 import {
-  AuthSheet, AccountSheet, HelpSheet, BgSheet, BoardSheet, BACKGROUNDS, bgStyle,
+  WeappAuthSheet, AccountSheet, HelpSheet, BgSheet, BACKGROUNDS, bgStyle,
 } from '../../spcat/components/Sheets'
 import './index.scss'
 
@@ -33,7 +49,6 @@ export default function Index() {
   const [rules, setRules] = useState<Rules | null>(null)
   const [ready, setReady] = useState(false)
   const [catReady, setCatReady] = useState(false)
-  const [stats, setStats] = useState<Stats | null>(null)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [sheet, setSheet] = useState<SheetName>(null)
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
@@ -42,7 +57,11 @@ export default function Index() {
   const [hintDismissed, setHintDismissed] = useState(false)
   const [holding, setHolding] = useState(false)
   const [basketHot, setBasketHot] = useState(false)
-  const [myFeeds, setMyFeeds] = useState(0)
+  /** 服务端的累计喂食与排行榜名次 */
+  const [feeds, setFeeds] = useState(0)
+  const [best, setBest] = useState<SpcatBest | null>(null)
+  const [loggingIn, setLoggingIn] = useState(false)
+  const [authError, setAuthError] = useState('')
   const [, setTick] = useState(0)
 
   // --- 可变引用(引擎回调 / 定时器读取最新值) ----------------------------------
@@ -53,7 +72,7 @@ export default function Index() {
   const bubbleRef = useRef<string>(say.IDLE[0])
   const clockSkew = useRef(0)
   const statsSeq = useRef<number | null>(null)
-  const pendingCount = useRef(0)
+  const loginBusy = useRef(false)
   const stealActive = useRef(false)
   const holdingRef = useRef(false)
   const handPos = useRef({ x: 0, y: 0 })
@@ -66,6 +85,7 @@ export default function Index() {
   const idSeq = useRef(0)
   const petCount = useRef(0)
   const feedFxCount = useRef(0)
+  const feedSeq = useRef(0)
 
   meRef.current = me
   rulesRef.current = rules
@@ -108,10 +128,9 @@ export default function Index() {
   }
 
   // --- 喂食 ---------------------------------------------------------------------
-  const feed = () => {
-    const m = meRef.current
+  const feed = (m = meRef.current) => {
     if (!m || !canFeed(m)) return
-    pendingCount.current += 1
+    const seq = ++feedSeq.current
     setHintDismissed(true)
     const free = canFeedFree(m)
     const optimistic: Me = free
@@ -125,17 +144,19 @@ export default function Index() {
         }
       : { ...m, stock: m.stock - 1 }
     setMe(optimistic)
-    endpoints
-      .feed()
+    spcatFeed()
       .then((data) => {
-        pendingCount.current = Math.max(0, pendingCount.current - 1)
-        setMyFeeds(data.feeds)
+        // 只应用最后一次喂食的响应，避免快速连点时旧响应覆盖新状态
+        if (seq !== feedSeq.current) return
+        setFeeds(data.feeds)
         if (data.me) setMe(data.me)
-        setStats((s) => (s ? { ...s, totalFeeds: s.totalFeeds + 1 } : s))
+        setBest(data.best)
       })
-      .catch(() => {
-        pendingCount.current = Math.max(0, pendingCount.current - 1)
-        refreshMe()
+      .catch((e) => {
+        if (seq !== feedSeq.current) return
+        // 401 时 weapp.ts 已清掉本地会话，这里只需把界面切回未登录
+        if (isWeappUnauthorized(e)) setMe(null)
+        else refreshMe()
       })
 
     const mouth = engineRef.current?.mouth()
@@ -186,9 +207,9 @@ export default function Index() {
     lastDown.current = { x: t.clientX, y: t.clientY }
     const m = meRef.current
     if (overBasket(t.clientX, t.clientY)) {
+      // 未登录：点篮子直接触发微信登录，登录成功后喂一次
       if (!m) {
-        setBubble('登录后才能喂我呀 🥺')
-        setSheet('auth')
+        startLogin(true)
         return
       }
       if (!canFeed(m)) {
@@ -277,14 +298,23 @@ export default function Index() {
   }
 
   // --- 服务器同步 ------------------------------------------------------------------
-  const refreshMe = async () => {
+  /** 拉取微信端的红薯猫玩家（首次调用会创建绑定玩家）；未登录直接返回 null。 */
+  const refreshMe = async (): Promise<Me | null> => {
+    if (!getStoredWeappUser()) {
+      setMe(null)
+      return null
+    }
     try {
-      const data = await endpoints.me()
+      const data = await spcatMe()
       clockSkew.current = data.now - Date.now()
       setRules(data.rules)
       setMe(data.me)
+      setFeeds(data.feeds)
+      setBest(data.best)
       return data.me
-    } catch {
+    } catch (e) {
+      // 401：weapp.ts 已清本地会话，界面切回未登录
+      if (isWeappUnauthorized(e)) setMe(null)
       return null
     }
   }
@@ -292,17 +322,15 @@ export default function Index() {
   const pollStats = async () => {
     try {
       const data = await endpoints.stats(statsSeq.current)
-      setStats(data)
       if (statsSeq.current != null) handleEvents(data.events ?? [])
       statsSeq.current = data.seq
-      if (data.me && pendingCount.current === 0) setMyFeeds(data.me.feeds)
     } catch {}
   }
 
   const handleEvents = (events: Stats['events']) => {
     const counts = new Map<string, number>()
     let flights = 0
-    for (const ev of events.filter((e) => !e.mine)) {
+    for (const ev of events.filter((e) => !e.mine && e.name !== meRef.current?.name)) {
       if (ev.type === 'join') {
         addToast(`${ev.name} 来看看猫了`)
       } else {
@@ -339,10 +367,55 @@ export default function Index() {
     }, delay)
   }
 
+  /** 登录弹层里登录成功后的收尾：拉玩家数据并关弹层。 */
   const onAuthDone = async () => {
     statsSeq.current = null
     await refreshMe()
+    setAuthError('')
     setSheet(null)
+    setBubble(pick(say.LOGIN_OK))
+  }
+
+  /** 排行榜弹层里登录成功：只刷新登录态，不打断看榜。 */
+  const onBoardLoggedIn = () => {
+    statsSeq.current = null
+    refreshMe()
+  }
+
+  /**
+   * 触发微信登录（Taro.login 静默授权，无需用户确认）。
+   * feedAfter：点篮子进来的，登录成功后直接喂一次；失败则弹登录说明层展示原因。
+   */
+  const startLogin = async (feedAfter: boolean) => {
+    if (loginBusy.current) return
+    loginBusy.current = true
+    setLoggingIn(true)
+    setBubble('正在用微信登录…')
+    try {
+      await ensureWeappLogin()
+      const m = await refreshMe()
+      if (!m) throw new Error('登录成功了，但没能拿到红薯，请稍后重试。')
+      if (feedAfter) feed(m)
+      else setBubble(pick(say.LOGIN_OK))
+      return
+    } catch (e) {
+      setAuthError(errText(e))
+      setSheet('auth')
+      setBubble('登录没成功…再试一次吧')
+    } finally {
+      loginBusy.current = false
+      setLoggingIn(false)
+    }
+  }
+
+  /** 退出登录：/api/weapp/logout 作废 token 并清本地，页面回到未登录态。 */
+  const onLogout = async () => {
+    await weappLogout()
+    setMe(null)
+    setFeeds(0)
+    setBest(null)
+    setSheet(null)
+    setBubble('下次再来喂我呀')
   }
 
   // --- 启动 ------------------------------------------------------------------------
@@ -412,6 +485,11 @@ export default function Index() {
 
   useDidShow(() => {
     pollStats()
+    // 可能刚在刷猫挑战里登录过：本地有会话但页面还是未登录态时补拉一次
+    if (!meRef.current && getStoredWeappUser()) {
+      statsSeq.current = null
+      refreshMe()
+    }
   })
 
   const savePrefs = (patch: Record<string, string>) => {
@@ -489,8 +567,8 @@ export default function Index() {
                 </View>
               </>
             ) : (
-              <View className='buyBtn' onClick={() => setSheet('auth')}>
-                <Text>登录后喂食</Text>
+              <View className='buyBtn' onClick={() => startLogin(false)}>
+                <Text>{loggingIn ? '正在登录…' : '微信登录后喂食'}</Text>
               </View>
             )}
           </View>
@@ -532,7 +610,7 @@ export default function Index() {
           ) : (
             ready && (
               <View className='pillBtn' onClick={() => setSheet('auth')}>
-                <Text className='pillText'>登录</Text>
+                <Text className='pillText'>微信登录</Text>
               </View>
             )
           )}
@@ -551,14 +629,24 @@ export default function Index() {
         </View>
       </View>
 
-      {sheet === 'auth' && <AuthSheet onDone={onAuthDone} onClose={() => setSheet(null)} />}
+      {sheet === 'auth' && (
+        <WeappAuthSheet
+          initialError={authError}
+          onDone={onAuthDone}
+          onClose={() => { setSheet(null); setAuthError('') }}
+        />
+      )}
       {sheet === 'account' && me && rules && (
-        <AccountSheet me={me} rules={rules} now={now()} onLogout={() => {
-          setMe(null)
-          setMyFeeds(0)
-          refreshMe()
-          setSheet(null)
-        }} onClose={() => setSheet(null)} />
+        <AccountSheet
+          nickname={me.name}
+          me={me}
+          rules={rules}
+          feeds={feeds}
+          best={best}
+          now={now()}
+          onLogout={onLogout}
+          onClose={() => setSheet(null)}
+        />
       )}
       {sheet === 'help' && <HelpSheet rules={rules} onClose={() => setSheet(null)} />}
       {sheet === 'bg' && (
@@ -572,7 +660,16 @@ export default function Index() {
         />
       )}
       {sheet === 'board' && (
-        <BoardSheet stats={stats} me={me} myFeeds={myFeeds + pendingCount.current} onClose={() => setSheet(null)} />
+        <LeaderboardSheet
+          game='spcat'
+          title='喂食排行榜'
+          scoreLabel='红薯'
+          scoreIcon={asset('/props/potato.webp')}
+          emptyText='还没有人喂过猫，快来抢第一。'
+          noRankText='还没有喂过猫，喂一次就能上榜。'
+          onLoggedIn={onBoardLoggedIn}
+          onClose={() => setSheet(null)}
+        />
       )}
     </View>
   )

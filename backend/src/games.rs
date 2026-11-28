@@ -176,7 +176,8 @@ fn err(status: StatusCode, message: impl Into<String>) -> Response<Body> {
     )
 }
 
-fn best_key(game: &str, user_id: &str) -> String {
+/// `game_bests` key for one user's best in one game.
+pub(crate) fn best_key(game: &str, user_id: &str) -> String {
     format!("{game}:{user_id}")
 }
 
@@ -197,11 +198,34 @@ fn sorted_bests(db: &Db, game: &str) -> Vec<(String, GameBest)> {
     rows
 }
 
-fn rank_for(db: &Db, game: &str, user_id: &str) -> Option<i64> {
+/// 1-based rank of a user's best in one game, `None` when absent.
+pub(crate) fn rank_for(db: &Db, game: &str, user_id: &str) -> Option<i64> {
     sorted_bests(db, game)
         .iter()
         .position(|(id, _)| id == user_id)
         .map(|i| i as i64 + 1)
+}
+
+/// Append a record and keep only the latest [`RECORDS_PER_USER_GAME`] per
+/// user/game, so the document stays bounded.
+pub(crate) fn push_record(db: &mut Db, record: GameRecord) {
+    let user_id = record.user_id.clone();
+    let game = record.game.clone();
+    db.game_records.push(record);
+
+    let mut seen = 0usize;
+    let mut remove_ids = Vec::new();
+    for record in db.game_records.iter().rev() {
+        if record.user_id == user_id && record.game == game {
+            seen += 1;
+            if seen > RECORDS_PER_USER_GAME {
+                remove_ids.push(record.id.clone());
+            }
+        }
+    }
+    if !remove_ids.is_empty() {
+        db.game_records.retain(|r| !remove_ids.contains(&r.id));
+    }
 }
 
 fn submission_response(
@@ -246,6 +270,13 @@ pub async fn submit(
     };
     if game_spec(&game).is_none() {
         return err(StatusCode::NOT_FOUND, "游戏不存在。");
+    }
+    // 红薯猫的分数只能由服务端按真实喂食累计，禁止客户端直接写榜。
+    if game == "spcat" {
+        return err(
+            StatusCode::BAD_REQUEST,
+            "红薯猫排行榜按实际喂食自动累计，不能手动提交分数。",
+        );
     }
 
     let body = parse_body(&body);
@@ -341,22 +372,7 @@ pub async fn submit(
         );
     }
     let record_id = record.id.clone();
-    db.game_records.push(record);
-
-    // Keep the document bounded: only the latest 20 records per user/game.
-    let mut seen = 0usize;
-    let mut remove_ids = Vec::new();
-    for record in db.game_records.iter().rev() {
-        if record.user_id == user.id && record.game == game {
-            seen += 1;
-            if seen > RECORDS_PER_USER_GAME {
-                remove_ids.push(record.id.clone());
-            }
-        }
-    }
-    if !remove_ids.is_empty() {
-        db.game_records.retain(|r| !remove_ids.contains(&r.id));
-    }
+    push_record(&mut db, record);
 
     let mut response = submission_response(&db, &game, &user.id, &record_id);
     if let Some(response) = &mut response {
@@ -454,10 +470,14 @@ pub async fn leaderboard(
     send(
         StatusCode::OK,
         &LeaderboardResponse {
-            game,
+            game: game.clone(),
             top,
             me,
-            notice: TRUST_NOTICE,
+            notice: if game == "spcat" {
+                "红薯猫排行榜按服务端实际喂食累计。"
+            } else {
+                TRUST_NOTICE
+            },
         },
     )
 }
@@ -494,5 +514,40 @@ mod tests {
         assert_eq!(rows[1].0, "b");
         assert_eq!(rows[2].0, "a");
         assert_eq!(rank_for(&db, "cat", "a"), Some(3));
+    }
+
+    #[test]
+    fn push_record_keeps_the_latest_twenty_per_user_and_game() {
+        let mut db = Db::default();
+        let record = |user: &str, game: &str, n: usize| GameRecord {
+            id: format!("{user}-{game}-{n}"),
+            user_id: user.into(),
+            game: game.into(),
+            score: n as i64,
+            duration_ms: None,
+            client_ts: None,
+            submission_id: format!("sub-{n:03}"),
+            created_at: n as i64,
+            flagged: false,
+        };
+        for n in 0..25 {
+            push_record(&mut db, record("u", "spcat", n));
+        }
+        push_record(&mut db, record("v", "spcat", 1));
+        push_record(&mut db, record("u", "cat", 1));
+
+        // Newest first, as `my_records` reads them.
+        let mine: Vec<&str> = db
+            .game_records
+            .iter()
+            .rev()
+            .filter(|r| r.user_id == "u" && r.game == "spcat")
+            .map(|r| r.id.as_str())
+            .collect();
+        assert_eq!(mine.len(), RECORDS_PER_USER_GAME);
+        assert_eq!(mine[0], "u-spcat-24");
+        assert_eq!(mine[19], "u-spcat-5");
+        // Other users and games are untouched.
+        assert_eq!(db.game_records.len(), RECORDS_PER_USER_GAME + 2);
     }
 }

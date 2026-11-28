@@ -383,9 +383,24 @@
   align-items: center;
 }
 
+.sheetTitleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .sheetTitle {
   font-size: 32px;
   font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sheetSub {
+  color: var(--muted);
+  font-size: 20px;
 }
 
 .sheetClose {
@@ -436,39 +451,24 @@
 .nameLead {
   color: var(--muted);
   font-size: 24px;
+  line-height: 1.5;
   text-align: center;
 }
 
-.tabs {
-  background: var(--bg);
-  border-radius: 20px;
+/* 微信登录说明要点 */
+.wxPoints {
   display: flex;
-  gap: 6px;
-  padding: 6px;
-}
-
-.tab {
-  flex: 1;
-  color: var(--muted);
-  border-radius: 14px;
-  padding: 14px 0;
-  font-weight: 700;
-  text-align: center;
-
-  &.on {
-    background: var(--card);
-    color: var(--ink);
-    box-shadow: 0 1px 4px #0000001a;
-  }
-}
-
-.nameInput {
-  font-size: 28px;
-  border: 1px solid var(--line);
+  flex-direction: column;
+  gap: 8px;
   background: var(--bg);
-  color: var(--ink);
   border-radius: 20px;
-  padding: 20px 24px;
+  padding: 16px 22px;
+}
+
+.wxPoint {
+  color: var(--muted);
+  font-size: 23px;
+  line-height: 1.5;
 }
 
 .err {
@@ -592,111 +592,3 @@
   font-size: 22px;
   font-weight: 700;
 }
-
-/* 排行榜 */
-
-.sheet.tall {
-  height: 78vh;
-}
-
-.meta {
-  color: var(--muted);
-  font-size: 22px;
-
-  &.foot {
-    text-align: center;
-    margin-top: 8px;
-  }
-}
-
-.rowsHead,
-.row {
-  display: grid;
-  grid-template-columns: 56px 1fr 150px;
-  align-items: center;
-  column-gap: 16px;
-  padding: 14px 16px;
-}
-
-.rowsHead {
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 20px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding-top: 4px;
-  padding-bottom: 10px;
-}
-
-.rows {
-  flex: 1;
-  min-height: 0;
-}
-
-.row {
-  border-bottom: 1px solid var(--line);
-  font-size: 26px;
-
-  &.me {
-    background: #c27a4b1f;
-    border-radius: 18px;
-    border-bottom-color: transparent;
-  }
-}
-
-.myRow {
-  border: 0;
-  margin-top: 8px;
-}
-
-.rank {
-  color: var(--muted);
-  text-align: right;
-  font-size: 22px;
-}
-
-.nm {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.you {
-  color: var(--muted);
-  font-size: 22px;
-}
-
-.sc {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
-}
-
-.rowPotato {
-  width: 32px;
-  height: 22px;
-}
-
-.rowEmpty {
-  color: var(--muted);
-  text-align: center;
-  padding: 40px 0;
-  font-size: 24px;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-

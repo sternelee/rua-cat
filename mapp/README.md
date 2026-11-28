@@ -16,6 +16,8 @@ pnpm install
 pnpm assets          # 素材有变化才转码；ASSET_FORCE=1 pnpm assets 可强制重建
 pnpm dev:weapp       # 输出到 dist/，用微信开发者工具导入 mapp/dist
 pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页依赖小程序 canvas，H5 跑不起来）
+pnpm typecheck        # 类型检查：tsc 只看 src/、types/ 的报错（node_modules 里 Taro 自带类型的报错不算）
+pnpm test             # 类型检查 + test/ 下的 node --test 单测
 ```
 
 微信开发者工具：导入项目选中 `mapp/dist`，AppID 可用测试号。

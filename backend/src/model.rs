@@ -135,6 +135,10 @@ pub struct WeappUser {
     pub banned: bool,
     pub created_at: i64,
     pub last_login_at: i64,
+    /// Bound 红薯猫 Player id (`guest: false`), created lazily by
+    /// `/api/weapp/spcat/me`. `None` until the user first opens 红薯猫.
+    #[serde(default)]
+    pub spcat_player_id: Option<String>,
 }
 
 /// A bearer token issued after a successful `wx.login` exchange.

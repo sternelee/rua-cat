@@ -262,6 +262,45 @@
   padding-top: 8px;
 }
 
+/* 开局说明：登录提示；结算：上传状态与错误 */
+.note-tip {
+  margin-top: -6px;
+  padding-bottom: 6px;
+  font-size: 13px;
+  color: #8a6a45;
+}
+
+.note-upload {
+  min-height: 22px;
+  font-size: 14px;
+  color: #6b4c2c;
+  padding-top: 6px;
+
+  &.ok {
+    color: #3d7a3a;
+  }
+
+  &.retry {
+    color: #a3351f;
+    text-decoration: underline;
+  }
+}
+
+.note-error {
+  font-size: 14px;
+  color: #a3351f;
+  padding-top: 6px;
+}
+
+.note-link {
+  margin-top: 14px;
+  padding: 6px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #6b4c2c;
+  opacity: 0.9;
+}
+
 .note-btn {
   margin-top: 22px;
   width: 100%;
@@ -296,9 +335,15 @@
   }
 }
 
-/* ---- 声音开关 ---- */
-.brush-sound {
+/* ---- 舞台下方：排行榜入口 + 声音开关 ---- */
+.brush-tools {
   margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brush-tool {
   padding: 6px 10px;
   color: #cbb08a;
   font-size: 13px;

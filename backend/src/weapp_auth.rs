@@ -202,6 +202,7 @@ pub async fn login(State(state): State<AppState>, body: Bytes) -> Response<Body>
                 banned: false,
                 created_at: now,
                 last_login_at: now,
+                spcat_player_id: None,
             };
             db.user_by_openid.insert(identity, user.id.clone());
             db.users.insert(user.id.clone(), user.clone());

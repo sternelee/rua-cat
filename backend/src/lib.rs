@@ -23,6 +23,7 @@ pub mod games;
 pub mod model;
 pub mod players;
 pub mod solana;
+pub mod spcat_weapp;
 pub mod state;
 pub mod static_files;
 pub mod store;
@@ -47,6 +48,10 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/weapp/login", post(weapp_auth::login))
         .route("/api/weapp/me", get(weapp_auth::me))
         .route("/api/weapp/logout", post(weapp_auth::logout))
+        // 红薯猫 via WeChat: a bound player whose cumulative feeds show up
+        // on /api/games/spcat/leaderboard
+        .route("/api/weapp/spcat/me", get(spcat_weapp::me))
+        .route("/api/weapp/spcat/feed", post(spcat_weapp::feed))
         // Three games: records and leaderboards
         .route("/api/games", get(games::games))
         .route("/api/games/:game/scores", post(games::submit))

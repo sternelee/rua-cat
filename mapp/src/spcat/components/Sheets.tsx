@@ -1,12 +1,16 @@
 /**
- * 底部弹层面板:登录/注册、账户、帮助、背景、排行榜。
- * 小程序无法使用 Solana 钱包,钱包/购买/签到相关入口不展示。
+ * 底部弹层面板：微信登录、账户、帮助、背景。
+ * 排行榜用共享组件 components/Leaderboard；钱包/购买/签到小程序里不展示。
+ * 登录态全部走 src/auth/weapp.ts 的微信 Bearer 接口。
  */
 import { useState } from 'react'
-import { View, Text, Input, Button, Image, ScrollView } from '@tarojs/components'
-import { endpoints, errText, Me, Rules, Stats } from '../api'
+import { View, Text, Button, Image } from '@tarojs/components'
+import {
+  SpcatBest, SpcatPublicMe, SpcatRules, ensureWeappLogin, errText,
+} from '../../auth/weapp'
 import { asset } from '../config'
 import { compactNumber, formatCountdown } from '../phrases'
+import { rankText } from '../../utils/format'
 
 const Close = ({ onClose }: { onClose: () => void }) => (
   <View className='iconBtn sheetClose' onClick={onClose}>
@@ -14,16 +18,19 @@ const Close = ({ onClose }: { onClose: () => void }) => (
   </View>
 )
 
-const Sheet = ({ label, onClose, children, tall }: {
+const Sheet = ({ label, sub, onClose, children }: {
   label: string
+  sub?: string
   onClose: () => void
   children: React.ReactNode
-  tall?: boolean
 }) => (
   <View className='sheetBackdrop' onClick={onClose}>
-    <View className={`sheet panel ${tall ? 'tall' : ''}`} onClick={(e) => e.stopPropagation()}>
+    <View className='sheet panel' onClick={(e) => e.stopPropagation()}>
       <View className='sheetHeader'>
-        <Text className='sheetTitle'>{label}</Text>
+        <View className='sheetTitleWrap'>
+          <Text className='sheetTitle'>{label}</Text>
+          {sub ? <Text className='sheetSub'>{sub}</Text> : null}
+        </View>
         <Close onClose={onClose} />
       </View>
       {children}
@@ -31,30 +38,24 @@ const Sheet = ({ label, onClose, children, tall }: {
   </View>
 )
 
-// --- 登录 / 注册 ---------------------------------------------------------------
+// --- 微信登录 ---------------------------------------------------------------------
 
-export function AuthSheet({ onDone, onClose }: {
-  onDone: (registered: boolean) => void
+export function WeappAuthSheet({ onDone, onClose, initialError = '' }: {
+  onDone: () => void
   onClose: () => void
+  /** 页面自动登录失败时带进来的原因 */
+  initialError?: string
 }) {
-  const [mode, setMode] = useState<'register' | 'login'>('register')
-  const [username, setUsername] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(initialError)
 
-  const submit = async () => {
+  const login = async () => {
     if (busy) return
     setBusy(true)
     setError('')
     try {
-      if (mode === 'register') {
-        await endpoints.register({ username, email, password, claim: null })
-      } else {
-        await endpoints.login({ username, password })
-      }
-      onDone(mode === 'register')
+      await ensureWeappLogin()
+      onDone()
       return
     } catch (e) {
       setError(errText(e))
@@ -69,49 +70,18 @@ export function AuthSheet({ onDone, onClose }: {
         <View className='nameCat'>
           <Image src={asset('/cat/still.webp')} mode='aspectFit' className='nameCatImg' />
         </View>
-        <Text className='nameTitle'>{mode === 'register' ? '你好呀' : '欢迎回来'}</Text>
+        <Text className='nameTitle'>微信登录</Text>
         <Text className='nameLead'>
-          {mode === 'register'
-            ? '撸猫不需要登录。注册后可以加入排行榜，并在不同设备上保留红薯。'
-            : '小猫还记着你呢。'}
+          用微信账号登录后就能喂我、把红薯存下来，还能上排行榜。不用注册，也不用输密码。
         </Text>
-        <View className='tabs'>
-          <View
-            className={`tab ${mode === 'register' ? 'on' : ''}`}
-            onClick={() => { setMode('register'); setError('') }}
-          >注册</View>
-          <View
-            className={`tab ${mode === 'login' ? 'on' : ''}`}
-            onClick={() => { setMode('login'); setError('') }}
-          >登录</View>
+        <View className='wxPoints'>
+          <Text className='wxPoint'>只用到你的微信身份</Text>
+          <Text className='wxPoint'>红薯和排名跟着微信号走</Text>
+          <Text className='wxPoint'>随时可以在账户里退出</Text>
         </View>
-        <Input
-          className='nameInput'
-          placeholder={mode === 'register' ? '用户名' : '用户名或邮箱'}
-          maxlength={mode === 'register' ? 20 : 254}
-          value={username}
-          onInput={(e) => setUsername(e.detail.value)}
-        />
-        {mode === 'register' && (
-          <Input
-            className='nameInput'
-            placeholder='邮箱'
-            maxlength={254}
-            value={email}
-            onInput={(e) => setEmail(e.detail.value)}
-          />
-        )}
-        <Input
-          className='nameInput'
-          password
-          placeholder={mode === 'register' ? '密码（至少 8 位）' : '密码'}
-          maxlength={200}
-          value={password}
-          onInput={(e) => setPassword(e.detail.value)}
-        />
         {!!error && <Text className='err'>{error}</Text>}
-        <Button className='primary' disabled={busy} onClick={submit}>
-          {busy ? '请稍候…' : mode === 'register' ? '创建账号' : '登录'}
+        <Button className='primary' disabled={busy} onClick={login}>
+          {busy ? '正在登录…' : '微信登录'}
         </Button>
       </View>
     </View>
@@ -120,20 +90,30 @@ export function AuthSheet({ onDone, onClose }: {
 
 // --- 账户 ------------------------------------------------------------------------
 
-export function AccountSheet({ me, rules, now, onLogout, onClose }: {
-  me: Me
-  rules: Rules
+export function AccountSheet({ nickname, me, rules, feeds, best, now, onLogout, onClose }: {
+  /** 微信昵称 */
+  nickname: string
+  me: SpcatPublicMe
+  rules: SpcatRules
+  /** 累计喂食 */
+  feeds: number
+  best: SpcatBest | null
   now: number
   onLogout: () => void
   onClose: () => void
 }) {
+  const [busy, setBusy] = useState(false)
   const wait = me.nextFreeAt && me.nextFreeAt > now ? me.nextFreeAt - now : 0
+
   const logout = async () => {
-    await endpoints.logout().catch(() => {})
-    onLogout()
+    if (busy) return
+    setBusy(true)
+    await onLogout()
+    setBusy(false)
   }
+
   return (
-    <Sheet label={me.name} onClose={onClose}>
+    <Sheet label={nickname} sub='微信账号 · 已登录' onClose={onClose}>
       <View className='facts'>
         <View className='factRow'>
           <Text>今日免费红薯</Text>
@@ -149,15 +129,23 @@ export function AccountSheet({ me, rules, now, onLogout, onClose }: {
           <Text>篮子里的红薯</Text>
           <Text className='factVal'>{me.stock}</Text>
         </View>
+        <View className='factRow'>
+          <Text>累计喂食</Text>
+          <Text className='factVal'>{compactNumber(feeds)}</Text>
+        </View>
+        <View className='factRow'>
+          <Text>排行榜</Text>
+          <Text className='factVal'>{rankText(best?.rank)}</Text>
+        </View>
       </View>
-      <View className='ghostBtn' onClick={logout}>退出登录</View>
+      <View className='ghostBtn' onClick={logout}>{busy ? '正在退出…' : '退出登录'}</View>
     </Sheet>
   )
 }
 
 // --- 帮助 -------------------------------------------------------------------------
 
-export function HelpSheet({ rules, onClose }: { rules: Rules | null; onClose: () => void }) {
+export function HelpSheet({ rules, onClose }: { rules: SpcatRules | null; onClose: () => void }) {
   const freePerDay = rules?.freePerDay ?? 6
   const everyMin = Math.round((rules?.freeEveryMs ?? 0) / 6e4)
   return (
@@ -185,7 +173,7 @@ export function HelpSheet({ rules, onClose }: { rules: Rules | null; onClose: ()
         <View className='helpItem'>
           <Text className='helpEmoji'>🏆</Text>
           <Text className='helpText'>
-            喂食会记入排行榜。登录后，红薯可以在不同设备间保留。
+            喂食会记入排行榜。微信登录后，红薯会跟着你的微信号保留。
           </Text>
         </View>
       </View>
@@ -231,57 +219,6 @@ export function BgSheet({ value, onPick, onClose }: {
           </View>
         ))}
       </View>
-    </Sheet>
-  )
-}
-
-// --- 排行榜 -------------------------------------------------------------------------
-
-export function BoardSheet({ stats, me, myFeeds, onClose }: {
-  stats: Stats | null
-  me: Me | null
-  myFeeds: number
-  onClose: () => void
-}) {
-  const board = stats?.leaderboard ?? []
-  return (
-    <Sheet label='喂食排行榜' tall onClose={onClose}>
-      <Text className='meta'>
-        看看谁喂得最多 · 共 {compactNumber(stats?.totalFeeders ?? 0)} 位铲屎官
-      </Text>
-      <View className='rowsHead'>
-        <Text className='rank'>#</Text>
-        <Text className='nm'>玩家</Text>
-        <Text className='sc'>红薯</Text>
-      </View>
-      <ScrollView scrollY className='rows'>
-        {board.length === 0 && (
-          <View className='rowEmpty'>还没有人喂过猫，快来抢第一。</View>
-        )}
-        {board.map((entry, i) => (
-          <View key={`${entry.name}-${i}`} className={`row ${entry.me ? 'me' : ''}`}>
-            <Text className='rank'>{i + 1}</Text>
-            <Text className='nm'>
-              {entry.name}{entry.me ? <Text className='you'>（我）</Text> : null}
-            </Text>
-            <View className='sc'>
-              <Text>{compactNumber(entry.feeds)}</Text>
-              <Image className='rowPotato' src={asset('/props/potato.webp')} mode='aspectFit' />
-            </View>
-          </View>
-        ))}
-      </ScrollView>
-      {me && stats?.me && !board.some((e) => e.me) && (
-        <View className='row me myRow'>
-          <Text className='rank'>{stats.me.rank ?? '–'}</Text>
-          <Text className='nm'>{stats.me.name}<Text className='you'>（我）</Text></Text>
-          <View className='sc'>
-            <Text>{compactNumber(myFeeds)}</Text>
-            <Image className='rowPotato' src={asset('/props/potato.webp')} mode='aspectFit' />
-          </View>
-        </View>
-      )}
-      <Text className='meta foot'>{compactNumber(stats?.totalVisits ?? 0)} 次到访</Text>
     </Sheet>
   )
 }

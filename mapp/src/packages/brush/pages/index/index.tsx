@@ -7,8 +7,13 @@
  *
  * 页面放在 packages/brush 分包；图片和音效由后端 /brush/* 提供。
  *
+ * 登录与排行榜（src/auth/weapp.ts）：开局前 ensureWeappLogin() 用微信账号登录，
+ * 每局 onFinish 自动 POST /api/games/brush/scores；最高分与「排行榜第 N 名」来自后端，
+ * 本机最高分只在未登录时临时显示。
+ *
  * ⚠️ 层级：canvas 是原生组件，同层渲染没生效时会盖在所有 View 之上。
  *    所以引导 / 结算期间干脆不渲染 canvas，换成静态图 —— 遮罩才能压住猫。
+ *    排行榜弹层同理，只在没有 canvas 时打开。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, Image, Text, View } from '@tarojs/components'
@@ -20,9 +25,23 @@ import { measureCanvas, nextFrame, cancelFrame, loadImage } from '../../platform
 import * as audio from '../../audio'
 import { goHome, safeInset, css } from '../../../../utils/inset'
 import { pixelRatio, windowInfo } from '../../../../utils/system'
+import { rankText } from '../../../../utils/format'
+import {
+  ScoreSubmission,
+  ensureWeappLogin,
+  errText,
+  fetchGameLeaderboard,
+  getStoredWeappUser,
+  newSubmissionId,
+  submitGameScore,
+} from '../../../../auth/weapp'
+import { LeaderboardSheet } from '../../../../components/Leaderboard'
 import './index.scss'
 
 type Overlay = 'intro' | 'over' | null
+
+/** 结算成绩的后台上传状态；失败不阻塞结算，只在便签上给重试提示。 */
+type Upload = { status: 'idle' | 'uploading' | 'done' | 'failed'; message: string }
 
 const STAGE_RATIO = 820 / 480
 
@@ -72,9 +91,16 @@ export default function Brush() {
   const [bump, setBump] = useState(0)
   const [finalScore, setFinalScore] = useState(0)
   const [best, setBest] = useState(loadBest)
+  /** 最高分是否来自后端；未登录时只显示本机临时最高分 */
+  const [bestOnline, setBestOnline] = useState(false)
+  /** 后端算出的「排行榜第 N 名」 */
+  const [rank, setRank] = useState<number | null>(null)
+  const [upload, setUpload] = useState<Upload>({ status: 'idle', message: '' })
   const [sound, setSound] = useState(true)
   const [failed, setFailed] = useState('')
-
+  const [starting, setStarting] = useState(false)
+  const [startError, setStartError] = useState('')
+  const [showBoard, setShowBoard] = useState(false)
   const canvasRef = useRef<any>(null)
   const rendererRef = useRef<ReturnType<typeof createRenderer> | null>(null)
   const gameRef = useRef<ReturnType<typeof createGame> | null>(null)
@@ -83,7 +109,13 @@ export default function Brush() {
   const rectRef = useRef({ left: 0, top: 0 })
   const sizeRef = useRef({ width: stage.width, height: stage.height })
   const lastScoreRef = useRef(-1)
-  const bestRef = useRef(0)
+  const bestRef = useRef(loadBest())
+  const rankRef = useRef<number | null>(null)
+  /** 本局开始时间与提交标识；同一局重试沿用同一 id，服务端按 id 幂等 */
+  const startTimeRef = useRef(0)
+  const submissionRef = useRef<ScoreSubmission | null>(null)
+  /** 上传失败、等待重试的那一局 */
+  const pendingRef = useRef<ScoreSubmission | null>(null)
   /** 引擎每帧吐出来的中间态，渲染循环直接读，不走 React。 */
   const viewRef = useRef({
     motes: [] as any[],
@@ -176,6 +208,65 @@ export default function Brush() {
   }, [applySize])
 
   /**
+   * 已登录时从后端排行榜拿最高分与名次；未登录则只显示本机临时最高分。
+   * 网络失败不阻塞页面，开局提交成功后会刷新。
+   */
+  const loadServerBest = useCallback(async () => {
+    if (!getStoredWeappUser()) {
+      setBestOnline(false)
+      setRank(null)
+      return
+    }
+    try {
+      const data = await fetchGameLeaderboard('brush')
+      const me = data.me
+      rankRef.current = me?.rank ?? null
+      setRank(rankRef.current)
+      if (me) {
+        bestRef.current = me.best.score
+        setBest(me.best.score)
+        setBestOnline(true)
+        if (me.best.score > loadBest()) saveBest(me.best.score)
+      }
+    } catch {}
+  }, [])
+
+  useEffect(() => {
+    loadServerBest()
+  }, [loadServerBest])
+
+  /**
+   * 上传一局成绩：成功后最高分 / 名次以服务端返回为准；
+   * 失败保留在 pendingRef 供重试，绝不阻塞结算。
+   */
+  const submitScore = useCallback(async (submission: ScoreSubmission) => {
+    setUpload({ status: 'uploading', message: '正在上传成绩…' })
+    try {
+      // 局中 token 可能过期：先确保登录再提交，重试也能自愈
+      await ensureWeappLogin()
+      const result = await submitGameScore('brush', submission)
+      if (pendingRef.current?.submissionId === submission.submissionId) pendingRef.current = null
+      bestRef.current = result.best.score
+      rankRef.current = result.rank
+      setBest(result.best.score)
+      setRank(result.rank)
+      setBestOnline(true)
+      if (result.best.score > loadBest()) saveBest(result.best.score)
+      setUpload({
+        status: 'done',
+        message: result.isNewBest
+          ? '新纪录！已计入排行榜'
+          : result.deduplicated
+            ? '成绩已记录'
+            : '成绩已计入排行榜',
+      })
+    } catch (e) {
+      pendingRef.current = submission
+      setUpload({ status: 'failed', message: `成绩上传失败：${errText(e)}` })
+    }
+  }, [])
+
+  /**
    * 画布随 `playing` 挂载 / 卸载，所以启动流程也跟着它走：
    * 每次进入游戏都重新建一局，离开游戏就停循环、丢引用。
    */
@@ -219,6 +310,14 @@ export default function Brush() {
         // 置为 'over' 会让 canvas 卸载，猫换成静态的扑咬图，遮罩才压得住
         setOverlay('over')
         stopLoop()
+        // 结算不等上传：后台 POST /api/games/brush/scores，失败只给重试提示
+        const submission = submissionRef.current
+        if (submission) {
+          submission.score = value
+          submission.durationMs = Math.max(0, Date.now() - startTimeRef.current)
+          submission.clientTs = Date.now()
+          submitScore(submission)
+        }
       },
       onReset: () => {
         audio.stopAll()
@@ -257,8 +356,7 @@ export default function Brush() {
       if (disposed) return
       renderer.setImages({ cat, warning, lunge, brush })
 
-      bestRef.current = loadBest()
-      setBest(bestRef.current)
+      // 最高分已由 useState(loadBest) / 后端排行榜初始化，这里不再用本机值覆盖
 
       gameRef.current = createGame({
         width: sizeRef.current.width,
@@ -281,7 +379,7 @@ export default function Brush() {
       // 音效交给 onReset / useDidHide 收，这里不能停 ——
       // 结算时 onFinish 刚触发 gameOver 音乐，卸载就停会让音乐只响一瞬
     }
-  }, [playing, applySize, startLoop, stopLoop])
+  }, [playing, applySize, startLoop, stopLoop, submitScore])
 
   useEffect(() => {
     const onResize = () => {
@@ -324,11 +422,27 @@ export default function Brush() {
   }
 
   /**
-   * 开始 / 再来一局：只要把遮罩收起来，canvas 重新挂载，
-   * 上面的 useEffect 就会重新建一局并起循环。
+   * 开始 / 再来一局：先确保微信登录（参与排行榜），再把遮罩收起，canvas 重新挂载，
+   * 上面的 useEffect 就会重新建一局并起循环。登录失败留在遮罩上显示原因。
    */
-  const play = () => {
+  const play = async () => {
+    if (starting) return
     audio.init()
+    setStartError('')
+    setStarting(true)
+    try {
+      await ensureWeappLogin()
+    } catch (e) {
+      setStartError(errText(e))
+      setStarting(false)
+      return
+    }
+    setStarting(false)
+    // 上一局没传成功的成绩顺手补传，不阻塞开局
+    if (pendingRef.current) submitScore(pendingRef.current)
+    const now = Date.now()
+    startTimeRef.current = now
+    submissionRef.current = { score: 0, clientTs: now, submissionId: newSubmissionId('brush') }
     lastScoreRef.current = -1
     setFinalScore(0)
     setScore(0)
@@ -336,6 +450,7 @@ export default function Brush() {
     setHint(null)
     setPhase(PHASE.PASSIVE)
     setFailed('')
+    setUpload({ status: 'idle', message: '' })
     setOverlay(null)
   }
 
@@ -348,7 +463,7 @@ export default function Brush() {
     warning: Math.max(15, Math.min(19, 0.05 * stage.width)),
     aggressive: Math.max(16, Math.min(22, 0.055 * stage.width)),
   }
-
+  const rankLine = rank != null ? `排行榜${rankText(rank)}` : ''
   const note =
     overlay === 'over'
       ? {
@@ -357,15 +472,17 @@ export default function Brush() {
           label: '本次得分',
           value: String(finalScore),
           button: '再来一局',
-          best: `最高分：${best}`,
+          best:
+            (bestOnline ? `最高分：${best}` : `本机最高分：${best}`) +
+            (rankLine ? ` · ${rankLine}` : ''),
         }
       : {
           title: '准备好了吗？',
           sub: '按住猫的毛来回刷，盯着它的耳朵和眼睛。',
-          label: '最高分',
+          label: bestOnline ? '最高分' : '本机最高分',
           value: String(best),
-          button: '开始',
-          best: '',
+          button: starting ? '正在登录…' : '开始',
+          best: rankLine,
         }
 
   return (
@@ -469,8 +586,25 @@ export default function Brush() {
                 <Text className="note-score">{note.value}</Text>
               </View>
               {note.best ? <Text className="note-best">{note.best}</Text> : <View className="note-best" />}
+              {overlay === 'intro' && (
+                <Text className="note-tip">开始后将使用微信账号登录并参与排行榜</Text>
+              )}
+              {overlay === 'over' && upload.status === 'uploading' && <Text className="note-upload">正在上传成绩…</Text>}
+              {overlay === 'over' && upload.status === 'done' && <Text className="note-upload ok">{upload.message}</Text>}
+              {overlay === 'over' && upload.status === 'failed' && (
+                <View
+                  className="note-upload retry"
+                  onClick={() => { if (pendingRef.current) submitScore(pendingRef.current) }}
+                >
+                  <Text>{upload.message}，点击重试</Text>
+                </View>
+              )}
+              {!!startError && <Text className="note-error">{startError}</Text>}
               <View className="note-btn" onClick={play}>
                 <Text>{note.button}</Text>
+              </View>
+              <View className="note-link" onClick={() => setShowBoard(true)}>
+                <Text>🏆 查看排行榜</Text>
               </View>
             </View>
           </View>
@@ -492,9 +626,28 @@ export default function Brush() {
         )}
       </View>
 
-      <View className="brush-sound" onClick={toggleSound}>
-        <Text>声音：{sound ? '开' : '关'}</Text>
+      <View className="brush-tools">
+        {!playing && (
+          <View className="brush-tool" onClick={() => setShowBoard(true)}>
+            <Text>🏆 排行榜</Text>
+          </View>
+        )}
+        <View className="brush-tool" onClick={toggleSound}>
+          <Text>声音：{sound ? '开' : '关'}</Text>
+        </View>
       </View>
+
+      {showBoard && (
+        <LeaderboardSheet
+          game='brush'
+          title='刷猫排行榜'
+          scoreLabel='分'
+          emptyText='还没有人上榜，快来抢第一。'
+          noRankText='还没有成绩，先来一局吧。'
+          onLoggedIn={loadServerBest}
+          onClose={() => setShowBoard(false)}
+        />
+      )}
     </View>
   )
 }

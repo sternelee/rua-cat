@@ -25,3 +25,9 @@ declare namespace NodeJS {
     TARO_APP_ID: string
   }
 }
+
+/**
+ * Taro 在构建期把 process.env.TARO_ENV / NODE_ENV 原地替换成常量，小程序运行时并没有
+ * 全局 process；这里只补类型，不必为此引入整个 @types/node。
+ */
+declare const process: { env: NodeJS.ProcessEnv }

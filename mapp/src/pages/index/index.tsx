@@ -520,7 +520,6 @@ export default function Index() {
             className={`round${showShape ? ' on' : ''}`}
             style={roundStyle}
             ariaLabel="猫的体格"
-            ariaExpanded={showShape}
             onClick={() => setShowShape((value) => !value)}
           >
             <Image

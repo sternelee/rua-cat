@@ -10,6 +10,8 @@
     "framework": "React"
   },
   "scripts": {
+    "typecheck": "node scripts/typecheck.mjs",
+    "test": "node scripts/typecheck.mjs && node --test test/",
     "build:weapp": "npm run assets && taro build --type weapp && node scripts/postbuild.mjs",
     "build:swan": "npm run assets && taro build --type swan && node scripts/postbuild.mjs",
     "build:alipay": "npm run assets && taro build --type alipay && node scripts/postbuild.mjs",

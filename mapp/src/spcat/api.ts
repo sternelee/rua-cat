@@ -1,7 +1,7 @@
 /**
- * API client: Taro.request 封装。
- * 小程序不会自动持久化 Cookie,这里手动保存 Set-Cookie 里的 spc_sid
- * 并在后续请求带上,会话才能跨启动保持。
+ * 红薯猫匿名接口：到访统计与全站事件流（谁来了、谁投喂了）。
+ * 登录 / 喂食 / 排行榜全部走 src/auth/weapp.ts 的微信 Bearer 接口，
+ * 这里不再保存 Cookie 登录态，只沿用 spc_sid 让到访计数不被重复记。
  */
 import Taro from '@tarojs/taro'
 import { API_BASE } from './config'
@@ -46,33 +46,6 @@ export async function api<T = any>(
   return res.data as T
 }
 
-export const errText = (e: unknown) =>
-  e instanceof Error ? e.message : '出了点问题，请稍后重试。'
-
-export interface Me {
-  id: string
-  name: string
-  wallet: string | null
-  stock: number
-  freeLeft: number
-  nextFreeAt: number | null
-  dayResetAt: number
-  checkedIn: boolean
-  holdSince: number | null
-  guest: boolean
-}
-
-export interface Rules {
-  freePerDay: number
-  freeEveryMs: number
-  potatoUsd: number
-  holdUsd: number
-  holdBonus: number
-  rewardRanks: number
-  tokenReady: boolean
-  mint: string | null
-}
-
 export interface StatsEvent {
   type: 'feed' | 'join'
   name: string
@@ -94,14 +67,7 @@ export interface Stats {
 }
 
 export const endpoints = {
-  me: () => api<{ me: Me; now: number; rules: Rules }>('/api/me'),
-  register: (data: { username: string; email: string; password: string; claim?: string | null }) =>
-    api('/api/auth/register', { data }),
-  login: (data: { username: string; password: string }) =>
-    api('/api/auth/login', { data }),
-  logout: () => api('/api/auth/logout', { data: {} }),
   visit: () => api('/api/visit', { data: {} }).catch(() => {}),
   stats: (since: number | null) =>
     api<Stats>(`/api/stats${since != null ? `?since=${since}` : ''}`),
-  feed: () => api<{ feeds: number; kind: string; me: Me }>('/api/feed', { data: {} }),
 }

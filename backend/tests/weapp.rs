@@ -225,11 +225,25 @@ async fn three_game_score_flow_updates_bests_and_leaderboards() {
     );
     assert_eq!(body.get("isNewBest").and_then(Value::as_bool), Some(false));
 
-    // The other two games have independent bests.
-    let (status, _) = alice.score("spcat", 300, "alice-spcat-01").await;
-    assert_eq!(status, StatusCode::CREATED);
+    // Brush still accepts scores; spcat is server-accumulated only.
+    let (status, body) = alice.score("spcat", 300, "alice-spcat-01").await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body
+        .get("error")
+        .and_then(Value::as_str)
+        .unwrap()
+        .contains("不能手动提交"));
     let (status, _) = alice.score("brush", 400, "alice-brush-01").await;
     assert_eq!(status, StatusCode::CREATED);
+    let (_, body) = alice
+        .call("GET", "/api/games/spcat/leaderboard", None)
+        .await;
+    assert!(body
+        .get("top")
+        .and_then(Value::as_array)
+        .unwrap()
+        .is_empty());
+    assert_eq!(body.get("me"), Some(&Value::Null));
 
     let (_, body) = alice.call("GET", "/api/games/cat/leaderboard", None).await;
     let top = body.get("top").and_then(Value::as_array).unwrap();

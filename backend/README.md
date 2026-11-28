@@ -72,6 +72,7 @@ pnpm build:weapp
 | `static_files.rs` | 静态资源 + 缓存头 |
 | `weapp_auth.rs` | 微信登录与 Bearer token |
 | `games.rs` | 三游戏提交、历史、排行榜 |
+| `spcat_weapp.rs` | 微信端红薯猫：绑定 Player、喂食、累计分数同步到 spcat 排行榜 |
 | `state.rs` | 共享状态、限流、code2Session 注入 |
 
 ## 微信小程序登录
@@ -199,6 +200,20 @@ POST   /api/buy/confirm    → tokenReady 为假时 400
 GET    /api/health         → { ok: true }
 ```
 
+## 微信端红薯猫接口
+
+微信用户通过 Bearer token 使用红薯猫，与网页版 Cookie 会话完全独立。首次访问会把用户绑定到一个 `guest: false` 的红薯猫 Player（昵称未提供时自动生成，`name_lower` 固定为唯一的 `weapp_<user.id>`），绑定关系保存在用户的 `spcatPlayerId` 字段（`serde(default)`，旧 `db.json` 可直接加载）。
+
+```
+GET  /api/weapp/spcat/me    Bearer → { me, feeds, rules, now, best }   首次调用自动创建并绑定 Player
+POST /api/weapp/spcat/feed  Bearer → { feeds, kind, me, best }         沿用 /api/feed 的免费额度/库存规则；无红薯 429
+```
+
+- `me` 与旧 `/api/me` 的 `me` 结构一致（`guest` 恒为 `false`）；`feeds` 是累计喂食次数，`best` 是 `{ score, rank }` 或 `null`。
+- 每次喂食先按日切重置免费额度，再按「免费额度 → 库存」顺序扣减；累计 `feeds` 写入 `game_bests["spcat:<userId>"]` 并追加一条 `GameRecord`（每用户保留最近 20 条），所以 `GET /api/games/spcat/leaderboard` 无需改动即可展示累计分数，并返回当前用户的 `me.rank`。
+- 喂食事件同样进入事件环（`/api/stats?since=` 可见）；绑定后的 Player 是非游客，会计入 `/api/stats` 的 `totalPlayers` 与喂食排行榜。
+- 红薯猫禁止通过 `/api/games/spcat/scores` 手动写高分，只允许服务端按实际喂食累计；刷猫挑战仍走该提交接口并做幂等、限流和合理性校验。
+
 ## 测试
 
 ```bash
@@ -206,9 +221,10 @@ cd backend
 cargo test
 ```
 
-- **单元测试**：配置、日切、排行榜、事件环、base58、ed25519、cookie、路径穿越、登录限流、游戏白名单、bests 排序等。
+- **单元测试**：配置、日切、排行榜、事件环、base58、ed25519、cookie、路径穿越、登录限流、游戏白名单、bests 排序、Player 绑定、记录裁剪等。
 - **Node 契约集成测试**：照搬 `smoke-test.js`，覆盖游客、喂食、注册继承、校验、钱包守卫、登出、访问计数。
 - **微信/三游戏集成测试**：用 fake code2Session 覆盖登录、token 哈希、过期 token、三游戏提交、幂等、限流、榜单、记录裁剪，不访问外网。
+- **微信端红薯猫集成测试**：首次 `me` 创建并持久化绑定、重复 `me` 不重复建 Player、喂食累计与 spcat 排行榜排名、免费额度/冷却/库存扣减、记录裁剪、未授权与封禁拒绝、旧 Cookie 接口共存。
 
 ## 持久化与部署约束
 
