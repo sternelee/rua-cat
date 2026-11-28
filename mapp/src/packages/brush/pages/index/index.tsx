@@ -20,6 +20,7 @@ import { createRenderer } from '../../render'
 import { measureCanvas, nextFrame, cancelFrame, loadImage } from '../../platform'
 import * as audio from '../../audio'
 import { goHome, safeInset, css } from '../../../../utils/inset'
+import { pixelRatio, windowInfo } from '../../../../utils/system'
 import './index.scss'
 
 type Overlay = 'intro' | 'over' | null
@@ -51,7 +52,7 @@ function measureStage() {
   let windowWidth = 375
   let windowHeight = 667
   try {
-    const info = Taro.getSystemInfoSync() || {}
+    const info = windowInfo()
     if (info.windowWidth) windowWidth = info.windowWidth
     if (info.windowHeight) windowHeight = info.windowHeight
   } catch {}
@@ -156,7 +157,7 @@ export default function Brush() {
       const canvas = canvasRef.current
       if (!canvas || !width || !height) return
       // 毛发粒子每帧要画上百条贝塞尔曲线，dpr 3 在低端机上填充率扛不住
-      const dpr = Math.min(Taro.getSystemInfoSync().pixelRatio || 2, 2)
+      const dpr = pixelRatio(2)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)

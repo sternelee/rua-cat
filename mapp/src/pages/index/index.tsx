@@ -10,6 +10,7 @@ import { createScene } from '../../engine/scene'
 import { probeCompositing } from '../../engine/platform'
 import { CATS, iconPath, thumbPath } from '../../engine/manifest'
 import { safeInset, goHome, css } from '../../utils/inset'
+import { pixelRatio } from '../../utils/system'
 import './index.scss'
 
 /** 与网页版 proportions.js 一致的档位 */
@@ -135,7 +136,7 @@ export default function Index() {
       const width = field.width || 320
       const height = field.height || 200
       rect.current = { left: field.left ?? 0, top: field.top ?? 0 }
-      const dpr = Math.min(Taro.getSystemInfoSync().pixelRatio || 2, 3)
+      const dpr = pixelRatio(3)
 
       const supported = await probeCompositing(node as HTMLCanvasElement)
       if (disposed) return
@@ -217,7 +218,7 @@ export default function Index() {
         sceneRef.current?.resize({
           width: field.width,
           height: field.height,
-          dpr: Math.min(Taro.getSystemInfoSync().pixelRatio || 2, 3),
+          dpr: pixelRatio(3),
           // 网页版横屏会裁掉舞台顶部 10%
           topCrop: safeInset().landscape ? 0.1 : 0,
         })

@@ -351,7 +351,8 @@ void main(){gl_FragColor=texture2D(uSprite,vUv)*uTint;}`],
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(text, w / 2, h / 2 + fontPx * 0.05)
-      entry = { tex: spriteTex(off), w, h }
+      // spriteTex 已经返回 { tex, w, h }，不能再包一层，否则 bindTexture 收到的是对象。
+      entry = spriteTex(off)
     } catch (e) {
       console.error('text texture failed', e)
       entry = null

@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro'
+import { windowInfo } from './system'
 
 export type Inset = {
   /** 页面顶部应留出的高度：状态栏 + 导航栏（按胶囊按钮位置算） */
@@ -15,7 +16,7 @@ export type Inset = {
 export function safeInset(): Inset {
   const fallback: Inset = { top: 64, landscape: false, right: 0, vh: 4 }
   try {
-    const info = Taro.getSystemInfoSync() || {}
+    const info = windowInfo()
     const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null)
     const width = num(info.windowWidth) ?? 375
     const height = num(info.windowHeight) ?? 667
