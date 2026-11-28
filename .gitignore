@@ -10,3 +10,6 @@ data/
 
 # Rust 后端构建产物
 backend/target/
+
+# pnpm build:weapp 同步生成的 Rust 后端静态资源
+backend/public/

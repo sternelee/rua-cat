@@ -48,11 +48,14 @@ cargo run --release
 | `SPCAT_MINT` | — | $SPCat mint 地址 |
 | `SPCAT_TZ_OFFSET_MIN` | `420` | 红薯猫每日重置时区（UTC+7） |
 
-要让网页版也能跑，把 `SPCAT_PUBLIC_DIR` 指向小程序仓库的前端目录：
+静态资源由小程序构建自动同步：
 
 ```bash
-SPCAT_PUBLIC_DIR=../src/spcat/public cargo run --release
+cd mapp
+pnpm build:weapp
 ```
+
+构建会把 `../src/spcat/public` 镜像到 `backend/public`，后端默认就从这里提供 `/cat/*`、`/props/*`、`/bg/*` 和网页版。需要改用其他目录时再设置 `SPCAT_PUBLIC_DIR`。
 
 ## 模块结构
 

@@ -19,3 +19,13 @@ const brushTo = join(root, "dist", "packages", "brush", "assets");
 await mkdir(brushTo, { recursive: true });
 await cp(brushFrom, brushTo, { recursive: true });
 console.log("brush assets → dist/packages/brush/assets");
+
+// Rust 后端静态目录：小程序会向 localhost:3000 请求 /cat/*、/props/*、/bg/*。
+// 每次构建都从 src/spcat/public 重新镜像，先清空避免已删除的旧素材残留。
+const repoRoot = join(root, "..");
+const backendPublicFrom = join(repoRoot, "src", "spcat", "public");
+const backendPublicTo = join(repoRoot, "backend", "public");
+await rm(backendPublicTo, { recursive: true, force: true });
+await mkdir(backendPublicTo, { recursive: true });
+await cp(backendPublicFrom, backendPublicTo, { recursive: true });
+console.log("spcat public → backend/public");
