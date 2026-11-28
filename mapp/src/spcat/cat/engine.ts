@@ -842,13 +842,16 @@ void main(){gl_FragColor=texture2D(uSprite,vUv)*uTint;}`],
     )
     gl.uniform4f(uni.cry, cryT, time, stealT, 0)
     gl.viewport(0, 0, glCanvas.width, glCanvas.height)
+    // 必须在 clear 之前恢复 depthMask！上一帧画胡须时 depthMask(false)，
+    // 而 WebGL 规定 depthMask=false 时 gl.clear(DEPTH_BUFFER_BIT) 会被忽略，
+    // 导致深度缓冲从第二帧起永不清空，猫一动就大片片元被旧深度挡掉。
+    gl.depthMask(true)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.viewport(catVP.x, catVP.y, catVP.w, catVP.h)
     gl.cullFace(gl.BACK)
     gl.enable(gl.CULL_FACE)
     gl.disable(gl.BLEND)
-    gl.depthMask(true)
     bindMesh(modelMesh)
     // 自适应画质:帧耗时过长时降分辨率/壳层数。
     frameAvg = damp(frameAvg, dt, dt, 1.5)
