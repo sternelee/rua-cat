@@ -1,8 +1,7 @@
 /**
  * 红薯猫后端地址与统一后端共用 src/config.ts。
- * - 微信开发者工具:保持 http://localhost:3000,勾选"不校验合法域名"
- * - 真机调试:改成电脑的局域网 IP,如 http://192.168.1.10:3000
- * - 生产:必须是 HTTPS 域名并配置到 request 合法域名
+ * - 生产环境使用 https://ruacat.leeapp.dev
+ * - 本地调试可临时改回 http://localhost:3000
  */
 import { API_BASE } from '../config'
 
