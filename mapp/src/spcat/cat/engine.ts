@@ -85,6 +85,9 @@ export function createCatEngine(opts: CatEngineOptions) {
     antialias: false,
     depth: true,
     premultipliedAlpha: true,
+    // 必须显式开启透明：部分安卓真机的 WebGL 默认是不透明黑色，
+    // clearColor(0,0,0,0) 的 alpha 会被丢弃，画布直接盖住背景和篮子。
+    alpha: true,
   })
   if (!gl) {
     return {
