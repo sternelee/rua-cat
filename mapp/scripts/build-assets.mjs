@@ -10,7 +10,8 @@
  *
  * 用法：node scripts/build-assets.mjs
  */
-import { mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import sharp from "sharp";
@@ -21,11 +22,50 @@ const source = join(root, "..", "src", "assets.js");
 // 撸猫素材不再进小程序主包，直接生成到 Rust 后端的 /cat-sim 静态命名空间。
 const outDir = join(root, "..", "backend", "public", "cat-sim");
 
-const { directory, photos } = await import(source);
+
+const quality = Number(process.env.ASSET_QUALITY || 80);
+
+// 增量构建：源 AVIF、生成脚本、质量参数任一变化才重跑。stamp 最后才写，
+// 中途失败的生成不会被误判为完成。ASSET_FORCE=1 可强制重转。
+const stampPath = join(outDir, ".build-stamp.json");
+const stamp = createHash("sha256")
+  .update(await readFile(source))
+  .update(await readFile(fileURLToPath(import.meta.url)))
+  .update(String(quality))
+  .digest("hex");
+const manifestPath = join(root, "src", "engine", "manifest.js");
+
+async function exists(path) {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+if (process.env.ASSET_FORCE !== "1") {
+  let cached = null;
+  try {
+    cached = JSON.parse(await readFile(stampPath, "utf8"));
+  } catch {}
+  const required = [
+    join(outDir, "kuro.webp"),
+    join(outDir, "thumb", "kuro.webp"),
+    join(outDir, "icons", "back-dark.png"),
+    manifestPath,
+  ];
+  const complete = (await Promise.all(required.map(exists))).every(Boolean);
+  if (cached?.stamp === stamp && complete) {
+    console.log("撸猫素材未变化，跳过转码（ASSET_FORCE=1 可强制重建）");
+    process.exit(0);
+  }
+}
 
 await mkdir(outDir, { recursive: true });
 
-const quality = Number(process.env.ASSET_QUALITY || 80);
+const { directory, photos } = await import(source);
+
 const names = Object.keys(directory).sort();
 const manifest = {};
 let total = 0;
@@ -208,6 +248,7 @@ export const thumbPath = (id) => \`\${CAT_ASSET_BASE}/thumb/\${id}.webp\`;
 
 await mkdir(join(root, "src", "engine"), { recursive: true });
 await writeFile(join(root, "src", "engine", "manifest.js"), generated);
+await writeFile(stampPath, JSON.stringify({ stamp }), "utf8");
 
 console.log(
   `\n合计 ${names.length} 张，${(total / 1024).toFixed(0)} KB → backend/public/cat-sim/`,

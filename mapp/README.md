@@ -12,7 +12,7 @@
 
 ```bash
 pnpm install
-pnpm assets          # 把 ../src/assets.js 里的 AVIF 转成 WebP，并生成界面图标
+pnpm assets          # 素材有变化才转码；ASSET_FORCE=1 pnpm assets 可强制重建
 pnpm dev:weapp       # 输出到 dist/，用微信开发者工具导入 mapp/dist
 pnpm build:h5        # 浏览器版，方便快速验证撸猫页（红薯猫页依赖小程序 canvas，H5 跑不起来）
 ```
