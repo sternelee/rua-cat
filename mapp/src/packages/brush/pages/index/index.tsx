@@ -10,6 +10,7 @@
  * 登录与排行榜（src/auth/weapp.ts）：开局前 ensureWeappLogin() 用微信账号登录，
  * 每局 onFinish 自动 POST /api/games/brush/scores；最高分与「排行榜第 N 名」来自后端，
  * 本机最高分只在未登录时临时显示。
+ * 资料没完善（没头像 / 默认昵称）时，打开排行榜会自动弹资料层（components/ProfileSheet），可跳过。
  *
  * ⚠️ 层级：canvas 是原生组件，同层渲染没生效时会盖在所有 View 之上。
  *    所以引导 / 结算期间干脆不渲染 canvas，换成静态图 —— 遮罩才能压住猫。
@@ -28,6 +29,7 @@ import { pixelRatio, windowInfo } from '../../../../utils/system'
 import { rankText } from '../../../../utils/format'
 import {
   ScoreSubmission,
+  WeappUser,
   ensureWeappLogin,
   errText,
   fetchGameLeaderboard,
@@ -36,6 +38,7 @@ import {
   submitGameScore,
 } from '../../../../auth/weapp'
 import { LeaderboardSheet } from '../../../../components/Leaderboard'
+import { ProfileSheet, needsProfile } from '../../../../components/ProfileSheet'
 import './index.scss'
 
 type Overlay = 'intro' | 'over' | null
@@ -101,6 +104,12 @@ export default function Brush() {
   const [starting, setStarting] = useState(false)
   const [startError, setStartError] = useState('')
   const [showBoard, setShowBoard] = useState(false)
+  /** 资料弹层：打开排行榜时登录用户的资料没完善（没头像 / 默认昵称）就自动弹，可跳过 */
+  const [showProfile, setShowProfile] = useState(false)
+  /** 打开资料弹层那一刻的本地用户，作为头像 / 昵称的初始值 */
+  const [profileUser, setProfileUser] = useState<WeappUser | null>(null)
+  /** 资料更新后自增，让排行榜弹层重建并重新拉榜 */
+  const [boardKey, setBoardKey] = useState(0)
   const canvasRef = useRef<any>(null)
   const rendererRef = useRef<ReturnType<typeof createRenderer> | null>(null)
   const gameRef = useRef<ReturnType<typeof createGame> | null>(null)
@@ -456,6 +465,31 @@ export default function Brush() {
 
   const toggleSound = () => setSound(audio.toggle())
 
+  const openProfile = () => {
+    const user = getStoredWeappUser()
+    if (!user) return
+    setProfileUser(user)
+    setShowProfile(true)
+  }
+
+  /** 打开排行榜；登录用户的资料没完善（没头像 / 默认昵称）时顺带弹资料层，可以直接关掉跳过。 */
+  const openBoard = () => {
+    setShowBoard(true)
+    if (needsProfile(getStoredWeappUser())) openProfile()
+  }
+
+  /** 资料弹层保存成功：关弹层、重新拉榜，让新头像 / 昵称出现在榜单里。 */
+  const onProfileDone = () => {
+    setShowProfile(false)
+    setBoardKey((k) => k + 1)
+  }
+
+  /** 排行榜弹层里登录成功：刷新最高分 / 名次；新用户顺手弹资料层。 */
+  const onBoardLoggedIn = () => {
+    loadServerBest()
+    if (needsProfile(getStoredWeappUser())) openProfile()
+  }
+
   // 字号跟舞台宽度走，对应网页版 clamp(0.14w, 36, 64) 那一套
   const font = {
     score: Math.max(36, Math.min(64, 0.14 * stage.width)),
@@ -603,7 +637,7 @@ export default function Brush() {
               <View className="note-btn" onClick={play}>
                 <Text>{note.button}</Text>
               </View>
-              <View className="note-link" onClick={() => setShowBoard(true)}>
+              <View className="note-link" onClick={openBoard}>
                 <Text>🏆 查看排行榜</Text>
               </View>
             </View>
@@ -628,7 +662,7 @@ export default function Brush() {
 
       <View className="brush-tools">
         {!playing && (
-          <View className="brush-tool" onClick={() => setShowBoard(true)}>
+          <View className="brush-tool" onClick={openBoard}>
             <Text>🏆 排行榜</Text>
           </View>
         )}
@@ -639,13 +673,23 @@ export default function Brush() {
 
       {showBoard && (
         <LeaderboardSheet
+          key={boardKey}
           game='brush'
           title='刷猫排行榜'
           scoreLabel='分'
           emptyText='还没有人上榜，快来抢第一。'
           noRankText='还没有成绩，先来一局吧。'
-          onLoggedIn={loadServerBest}
+          onLoggedIn={onBoardLoggedIn}
           onClose={() => setShowBoard(false)}
+          onEditProfile={openProfile}
+        />
+      )}
+
+      {showProfile && profileUser && (
+        <ProfileSheet
+          user={profileUser}
+          onDone={onProfileDone}
+          onClose={() => setShowProfile(false)}
         />
       )}
     </View>

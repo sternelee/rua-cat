@@ -1,6 +1,7 @@
 /**
  * 底部弹层面板：微信登录、账户、帮助、背景。
  * 排行榜用共享组件 components/Leaderboard；钱包/购买/签到小程序里不展示。
+ * 账户页顶部显示微信头像和昵称，「编辑资料」打开共享的 components/ProfileSheet。
  * 登录态全部走 src/auth/weapp.ts 的微信 Bearer 接口。
  */
 import { useState } from 'react'
@@ -11,6 +12,7 @@ import {
 import { asset } from '../config'
 import { compactNumber, formatCountdown } from '../phrases'
 import { rankText } from '../../utils/format'
+import { avatarSrc } from '../../utils/avatar'
 
 const Close = ({ onClose }: { onClose: () => void }) => (
   <View className='iconBtn sheetClose' onClick={onClose}>
@@ -18,18 +20,24 @@ const Close = ({ onClose }: { onClose: () => void }) => (
   </View>
 )
 
-const Sheet = ({ label, sub, onClose, children }: {
+const Sheet = ({ label, sub, leading, aside, onClose, children }: {
   label: string
   sub?: string
+  /** 标题左侧的内容（账户页放头像） */
+  leading?: React.ReactNode
+  /** 副标题下方的附加内容（账户页放「编辑资料」入口） */
+  aside?: React.ReactNode
   onClose: () => void
   children: React.ReactNode
 }) => (
   <View className='sheetBackdrop' onClick={onClose}>
     <View className='sheet panel' onClick={(e) => e.stopPropagation()}>
       <View className='sheetHeader'>
+        {leading}
         <View className='sheetTitleWrap'>
           <Text className='sheetTitle'>{label}</Text>
           {sub ? <Text className='sheetSub'>{sub}</Text> : null}
+          {aside}
         </View>
         <Close onClose={onClose} />
       </View>
@@ -90,9 +98,11 @@ export function WeappAuthSheet({ onDone, onClose, initialError = '' }: {
 
 // --- 账户 ------------------------------------------------------------------------
 
-export function AccountSheet({ nickname, me, rules, feeds, best, now, onLogout, onClose }: {
+export function AccountSheet({ nickname, avatarUrl, me, rules, feeds, best, now, onLogout, onEditProfile, onClose }: {
   /** 微信昵称 */
   nickname: string
+  /** 微信头像：后端相对路径，空串表示还没设置 */
+  avatarUrl: string
   me: SpcatPublicMe
   rules: SpcatRules
   /** 累计喂食 */
@@ -100,6 +110,8 @@ export function AccountSheet({ nickname, me, rules, feeds, best, now, onLogout, 
   best: SpcatBest | null
   now: number
   onLogout: () => void
+  /** 点头像或「编辑资料」：打开资料弹层改头像 / 昵称 */
+  onEditProfile: () => void
   onClose: () => void
 }) {
   const [busy, setBusy] = useState(false)
@@ -113,7 +125,17 @@ export function AccountSheet({ nickname, me, rules, feeds, best, now, onLogout, 
   }
 
   return (
-    <Sheet label={nickname} sub='微信账号 · 已登录' onClose={onClose}>
+    <Sheet
+      leading={(
+        <View className='accountAvatarWrap' onClick={onEditProfile}>
+          <Image className='accountAvatar' src={avatarSrc(avatarUrl)} mode='aspectFill' />
+        </View>
+      )}
+      label={nickname}
+      sub='微信账号 · 已登录'
+      aside={<Text className='sheetLink' onClick={onEditProfile}>编辑资料 ›</Text>}
+      onClose={onClose}
+    >
       <View className='facts'>
         <View className='factRow'>
           <Text>今日免费红薯</Text>

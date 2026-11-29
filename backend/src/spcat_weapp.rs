@@ -308,6 +308,7 @@ mod tests {
             openid: format!("openid-{id}"),
             unionid: None,
             nickname: nickname.to_string(),
+            avatar_url: String::new(),
             banned: false,
             created_at: 0,
             last_login_at: 0,

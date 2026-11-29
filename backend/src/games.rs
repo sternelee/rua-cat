@@ -136,6 +136,8 @@ struct RecordsResponse {
 struct LeaderRow {
     rank: i64,
     nickname: String,
+    /// Avatar URL of the user, empty when none was uploaded.
+    avatar_url: String,
     score: i64,
     achieved_at: i64,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -447,16 +449,19 @@ pub async fn leaderboard(
         .iter()
         .take(limit)
         .enumerate()
-        .map(|(index, (user_id, best))| LeaderRow {
-            rank: index as i64 + 1,
-            nickname: db
-                .users
-                .get(user_id)
-                .map(|u| u.nickname.clone())
-                .unwrap_or_else(|| "已注销用户".into()),
-            score: best.score,
-            achieved_at: best.achieved_at,
-            me: viewer.as_ref().map(|u| &u.id == user_id).unwrap_or(false),
+        .map(|(index, (user_id, best))| {
+            let user = db.users.get(user_id);
+            LeaderRow {
+                rank: index as i64 + 1,
+                nickname: user
+                    .map(|u| u.nickname.as_str())
+                    .unwrap_or("已注销用户")
+                    .to_string(),
+                avatar_url: user.map(|u| u.avatar_url.clone()).unwrap_or_default(),
+                score: best.score,
+                achieved_at: best.achieved_at,
+                me: viewer.as_ref().map(|u| &u.id == user_id).unwrap_or(false),
+            }
         })
         .collect();
     let me = viewer.and_then(|user| {

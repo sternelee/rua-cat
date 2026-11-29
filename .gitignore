@@ -15,6 +15,9 @@ backend/target/
 # 仅忽略构建缓存标记，不忽略 backend/public 里的资源
 backend/public/cat-sim/.build-stamp.json
 
+# 用户上传的头像属于运行时数据，不入库
+backend/public/avatars/
+
 # 猫视频文件较大，目录保留但不默认提交素材
 backend/videos/*
 !backend/videos/README.md

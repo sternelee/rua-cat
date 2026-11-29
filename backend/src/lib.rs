@@ -48,6 +48,15 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/weapp/login", post(weapp_auth::login))
         .route("/api/weapp/me", get(weapp_auth::me))
         .route("/api/weapp/logout", post(weapp_auth::logout))
+        // Profile: nickname (JSON) and avatar (multipart, up to 2MB + form
+        // overhead, so the global 1MB body limit is raised for this route only).
+        .route("/api/weapp/profile", post(weapp_auth::update_profile))
+        .route(
+            "/api/weapp/avatar",
+            post(weapp_auth::upload_avatar).layer(axum::extract::DefaultBodyLimit::max(
+                weapp_auth::AVATAR_BODY_LIMIT,
+            )),
+        )
         // 红薯猫 via WeChat: a bound player whose cumulative feeds show up
         // on /api/games/spcat/leaderboard
         .route("/api/weapp/spcat/me", get(spcat_weapp::me))

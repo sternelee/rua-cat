@@ -44,6 +44,7 @@ cargo run --release
 | `SPCAT_WEAPP_TOKEN_TTL_MS` | 30 天 | 登录 token 有效期 |
 | `SPCAT_GAME_RATE_PER_MIN` | `10` | 每用户每游戏每分钟最多提交次数 |
 | `SPCAT_VIDEO_DIR` | `backend/videos` | 猫视频文件目录 |
+| `SPCAT_AVATAR_DIR` | `<public_dir>/avatars` | 微信用户头像保存目录（默认即静态服务的 `/avatars/*`） |
 | `SPCAT_FREE_EVERY_MS` | `0` | 红薯猫免费红薯冷却（0 = 不限制） |
 | `SPCAT_TOKEN_READY` | 关 | 置 `1` 表示 $SPCat 已上线 |
 | `SPCAT_MINT` | — | $SPCat mint 地址 |
@@ -70,7 +71,7 @@ pnpm build:weapp
 | `solana.rs` | base58 + ed25519 钱包验签 |
 | `api.rs` | 红薯猫 `/api/*` 处理器 |
 | `static_files.rs` | 静态资源 + 缓存头 |
-| `weapp_auth.rs` | 微信登录与 Bearer token |
+| `weapp_auth.rs` | 微信登录、Bearer token、昵称 / 头像修改 |
 | `games.rs` | 三游戏提交、历史、排行榜 |
 | `spcat_weapp.rs` | 微信端红薯猫：绑定 Player、喂食、累计分数同步到 spcat 排行榜 |
 | `state.rs` | 共享状态、限流、code2Session 注入 |
@@ -104,6 +105,32 @@ Authorization: Bearer <token>
 POST /api/weapp/login    { code, nickname? } → { token, user, isNew, expiresAt }
 GET  /api/weapp/me       Bearer              → { user }
 POST /api/weapp/logout   Bearer              → { ok: true }
+```
+```
+
+### 昵称与头像
+
+```
+POST /api/weapp/profile  Bearer  { nickname }            → { user: { id, nickname, avatarUrl, createdAt, lastLoginAt } }
+POST /api/weapp/avatar   Bearer  multipart 字段 `avatar`  → { avatarUrl: "/avatars/<uuid>.<ext>" }
+```
+
+- 昵称去掉首尾空白后需为 1–24 个字符，否则 `400`；每用户每分钟最多改 5 次，超限 `429`（带 `retry-after`）。改名会同步到已绑定的红薯猫 Player。
+- 头像只接受 PNG / JPG / WebP，按**文件头**判断类型（不看扩展名和 Content-Type），最大 2MB，超限 `413`；文件名用 uuid + 检测到的扩展名，保存在 `SPCAT_AVATAR_DIR`（默认 `<public_dir>/avatars`，由静态服务以 `/avatars/*` 提供，属运行时数据，不进 git）。
+- 每个用户只保留最新一张：新头像落盘后删除旧的本地文件。`avatarUrl` 是相对路径，前端拼 `API_BASE` 展示；没上传过时为空字符串 `""`。
+- `GET /api/weapp/login`、`/api/weapp/me`、`/api/weapp/profile` 的 `user` 以及排行榜 `top[]` 行都带 `avatarUrl`。
+
+小程序端上传用 `Taro.uploadFile`：
+
+```ts
+const res = await Taro.uploadFile({
+  url: `${API_BASE}/api/weapp/avatar`,
+  filePath: tempFilePath,
+  name: 'avatar',
+  header: { Authorization: `Bearer ${token}` },
+})
+// JSON.parse(res.data) = { avatarUrl: '/avatars/xxxx.png' }
+// 展示：<Image src={`${API_BASE}${avatarUrl}`} />
 ```
 
 ## 猫视频

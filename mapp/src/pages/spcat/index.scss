@@ -382,6 +382,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 16px;
 }
 
 .sheetTitleWrap {
@@ -389,6 +390,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  flex: 1;
 }
 
 .sheetTitle {
@@ -402,6 +404,27 @@
 .sheetSub {
   color: var(--muted);
   font-size: 20px;
+}
+
+/* 账户页：标题左侧的微信头像 + 副标题下方的「编辑资料」入口 */
+.sheetLink {
+  color: var(--accent);
+  font-size: 22px;
+  font-weight: 700;
+  padding-top: 4px;
+}
+
+.accountAvatarWrap {
+  flex: none;
+}
+
+.accountAvatar {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: #e4dccf;
+  border: 2px solid var(--line);
 }
 
 .sheetClose {

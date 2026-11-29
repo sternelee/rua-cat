@@ -35,6 +35,8 @@ pub struct Config {
     pub public_dir: PathBuf,
     /// 猫视频预置目录；把 mp4/webm/mov 文件放进来即可。
     pub video_dir: PathBuf,
+    /// 微信用户头像上传目录，默认 `public_dir/avatars`，由静态服务以 `/avatars/*` 提供。
+    pub avatar_dir: PathBuf,
     pub data_dir: PathBuf,
     pub db_file: PathBuf,
     pub rules: Rules,
@@ -85,6 +87,10 @@ impl Config {
         let public_dir = get("SPCAT_PUBLIC_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("public"));
+        let avatar_dir = get("SPCAT_AVATAR_DIR")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| public_dir.join("avatars"));
 
         let rules = Rules {
             free_per_day: 6,
@@ -105,6 +111,7 @@ impl Config {
             video_dir: get("SPCAT_VIDEO_DIR")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("videos")),
+            avatar_dir,
             data_dir,
             db_file,
             rules,
@@ -156,6 +163,7 @@ mod tests {
         assert_eq!(cfg.max_events, 200);
         assert_eq!(cfg.game_rate_per_min, 10);
         assert!(cfg.weapp_appid.is_none());
+        assert_eq!(cfg.avatar_dir, cfg.public_dir.join("avatars"));
     }
 
     #[test]
@@ -175,5 +183,20 @@ mod tests {
         assert_eq!(cfg.day_tz_offset_min, 0);
         assert_eq!(cfg.data_dir, PathBuf::from("/tmp/spx"));
         assert_eq!(cfg.db_file, PathBuf::from("/tmp/spx/db.json"));
+    }
+
+    #[test]
+    fn avatar_dir_follows_public_dir_unless_overridden() {
+        let mut vars = vec![
+            ("SPCAT_PUBLIC_DIR", "/srv/site/public"),
+            ("SPCAT_AVATAR_DIR", ""),
+        ];
+        let cfg = Config::from_env_with(vars.clone());
+        // An empty override is ignored, like the other `SPCAT_*` paths.
+        assert_eq!(cfg.avatar_dir, PathBuf::from("/srv/site/public/avatars"));
+
+        vars[1] = ("SPCAT_AVATAR_DIR", "/var/lib/ruacat/avatars");
+        let cfg = Config::from_env_with(vars);
+        assert_eq!(cfg.avatar_dir, PathBuf::from("/var/lib/ruacat/avatars"));
     }
 }

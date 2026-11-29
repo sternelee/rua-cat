@@ -103,11 +103,18 @@ impl AppState {
         }
     }
 
-    pub async fn check_game_rate(&self, user_id: &str, game: &str) -> Result<(), i64> {
+    /// Per-user sliding-window limit of `limit` hits per minute on `key`.
+    /// `Ok(())` when allowed; `Err(retry_after_ms)` when limited.
+    pub async fn check_rate(&self, user_id: &str, key: &str, limit: usize) -> Result<(), i64> {
         self.rate_limiter
             .lock()
             .await
-            .check(user_id, game, self.config.game_rate_per_min, now_ms())
+            .check(user_id, key, limit, now_ms())
+    }
+
+    pub async fn check_game_rate(&self, user_id: &str, game: &str) -> Result<(), i64> {
+        self.check_rate(user_id, game, self.config.game_rate_per_min)
+            .await
     }
 }
 

@@ -132,6 +132,10 @@ pub struct WeappUser {
     pub openid: String,
     pub unionid: Option<String>,
     pub nickname: String,
+    /// Avatar URL as served to clients (`/avatars/<uuid>.<ext>`), empty until
+    /// the first upload. Older `db.json` files lack the field.
+    #[serde(default)]
+    pub avatar_url: String,
     pub banned: bool,
     pub created_at: i64,
     pub last_login_at: i64,

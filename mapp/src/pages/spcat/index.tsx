@@ -5,6 +5,7 @@
  *
  * 登录态走微信登录（src/auth/weapp.ts）：未登录点篮子会直接触发微信登录，
  * 登录成功后自动喂食；账户 / 喂食 / 排行榜全部用 /api/weapp/* 与 /api/games/*。
+ * 资料没完善（没头像 / 默认昵称）时，打开账户或排行榜会自动弹资料层（components/ProfileSheet），可跳过。
  *
  * 渲染架构:猫 + 所有需要浮在猫上方的元素(手/红薯/气泡/飘字/彩带/碎屑)
  * 全部由 cat/engine 在同一个 WebGL 上下文里绘制 —— webgl canvas 在部分
@@ -19,6 +20,7 @@ import {
   SpcatBest,
   SpcatPublicMe as Me,
   SpcatRules as Rules,
+  WeappUser,
   ensureWeappLogin,
   errText,
   getStoredWeappUser,
@@ -33,6 +35,7 @@ import * as say from '../../spcat/phrases'
 import { pick, formatCountdown } from '../../spcat/phrases'
 import { createCatEngine, CatEngine, HandPose } from '../../spcat/cat/engine'
 import { LeaderboardSheet } from '../../components/Leaderboard'
+import { ProfileSheet, needsProfile } from '../../components/ProfileSheet'
 import {
   WeappAuthSheet, AccountSheet, HelpSheet, BgSheet, BACKGROUNDS, bgStyle,
 } from '../../spcat/components/Sheets'
@@ -62,6 +65,12 @@ export default function Index() {
   const [best, setBest] = useState<SpcatBest | null>(null)
   const [loggingIn, setLoggingIn] = useState(false)
   const [authError, setAuthError] = useState('')
+  /** 本地会话里的微信用户：账户页 / 资料弹层用的头像和昵称 */
+  const [weappUser, setWeappUser] = useState<WeappUser | null>(() => getStoredWeappUser())
+  /** 资料弹层：账户页点「编辑资料」，或资料没完善时打开账户 / 排行榜自动弹出 */
+  const [showProfile, setShowProfile] = useState(false)
+  /** 资料更新后自增，让排行榜弹层重建并重新拉榜（新头像 / 昵称在榜单里生效） */
+  const [boardKey, setBoardKey] = useState(0)
   const [, setTick] = useState(0)
 
   // --- 可变引用(引擎回调 / 定时器读取最新值) ----------------------------------
@@ -155,7 +164,10 @@ export default function Index() {
       .catch((e) => {
         if (seq !== feedSeq.current) return
         // 401 时 weapp.ts 已清掉本地会话，这里只需把界面切回未登录
-        if (isWeappUnauthorized(e)) setMe(null)
+        if (isWeappUnauthorized(e)) {
+          setMe(null)
+          setWeappUser(null)
+        }
         else refreshMe()
       })
 
@@ -302,6 +314,7 @@ export default function Index() {
   const refreshMe = async (): Promise<Me | null> => {
     if (!getStoredWeappUser()) {
       setMe(null)
+      setWeappUser(null)
       return null
     }
     try {
@@ -311,10 +324,14 @@ export default function Index() {
       setMe(data.me)
       setFeeds(data.feeds)
       setBest(data.best)
+      setWeappUser(getStoredWeappUser())
       return data.me
     } catch (e) {
       // 401：weapp.ts 已清本地会话，界面切回未登录
-      if (isWeappUnauthorized(e)) setMe(null)
+      if (isWeappUnauthorized(e)) {
+        setMe(null)
+        setWeappUser(null)
+      }
       return null
     }
   }
@@ -376,10 +393,11 @@ export default function Index() {
     setBubble(pick(say.LOGIN_OK))
   }
 
-  /** 排行榜弹层里登录成功：只刷新登录态，不打断看榜。 */
+  /** 排行榜弹层里登录成功：只刷新登录态，不打断看榜；新用户资料没完善时顺手弹资料层。 */
   const onBoardLoggedIn = () => {
     statsSeq.current = null
     refreshMe()
+    if (needsProfile(getStoredWeappUser())) setShowProfile(true)
   }
 
   /**
@@ -412,10 +430,30 @@ export default function Index() {
   const onLogout = async () => {
     await weappLogout()
     setMe(null)
+    setWeappUser(null)
     setFeeds(0)
     setBest(null)
     setSheet(null)
+    setShowProfile(false)
     setBubble('下次再来喂我呀')
+  }
+
+  /**
+   * 打开账户 / 排行榜。登录着但资料还没完善（没头像或还是默认昵称）时顺带弹出资料层；
+   * 用户可以直接关掉跳过，不强制。
+   */
+  const openSheet = (next: 'account' | 'board') => {
+    setSheet(next)
+    if (needsProfile(weappUser)) setShowProfile(true)
+  }
+
+  /** 资料弹层保存成功：更新本地用户、重新拉榜，并让红薯猫玩家名跟上新昵称。 */
+  const onProfileDone = (user: WeappUser) => {
+    setWeappUser(user)
+    setShowProfile(false)
+    setBoardKey((k) => k + 1)
+    refreshMe()
+    addToast('资料已更新')
   }
 
   // --- 启动 ------------------------------------------------------------------------
@@ -604,7 +642,7 @@ export default function Index() {
             <Text className='toolGlyph'>🖼</Text>
           </View>
           {me && !me.guest ? (
-            <View className='pillBtn' onClick={() => setSheet('account')}>
+            <View className='pillBtn' onClick={() => openSheet('account')}>
               <Text className='pillText'>{me.name}</Text>
             </View>
           ) : (
@@ -614,7 +652,7 @@ export default function Index() {
               </View>
             )
           )}
-          <View className='pillBtn mini' onClick={() => setSheet('board')}>
+          <View className='pillBtn mini' onClick={() => openSheet('board')}>
             <Text className='pillText'>🏆 排行榜</Text>
           </View>
           <View
@@ -638,13 +676,15 @@ export default function Index() {
       )}
       {sheet === 'account' && me && rules && (
         <AccountSheet
-          nickname={me.name}
+          nickname={weappUser?.nickname ?? me.name}
+          avatarUrl={weappUser?.avatarUrl ?? ''}
           me={me}
           rules={rules}
           feeds={feeds}
           best={best}
           now={now()}
           onLogout={onLogout}
+          onEditProfile={() => setShowProfile(true)}
           onClose={() => setSheet(null)}
         />
       )}
@@ -661,6 +701,7 @@ export default function Index() {
       )}
       {sheet === 'board' && (
         <LeaderboardSheet
+          key={boardKey}
           game='spcat'
           title='喂食排行榜'
           scoreLabel='红薯'
@@ -668,7 +709,16 @@ export default function Index() {
           emptyText='还没有人喂过猫，快来抢第一。'
           noRankText='还没有喂过猫，喂一次就能上榜。'
           onLoggedIn={onBoardLoggedIn}
+          onEditProfile={() => setShowProfile(true)}
           onClose={() => setSheet(null)}
+        />
+      )}
+
+      {showProfile && weappUser && (
+        <ProfileSheet
+          user={weappUser}
+          onDone={onProfileDone}
+          onClose={() => setShowProfile(false)}
         />
       )}
     </View>

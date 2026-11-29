@@ -4,6 +4,7 @@
  * 数据来自 GET /api/games/:game/leaderboard：本地有微信 token 就带上，
  * 顺边拿到「我的排名」；没登录时展示公开榜单，并给出微信登录入口。
  * 登录态失效（401）会由 weapp.ts 自动清掉本地会话并退回匿名榜单。
+ * 每行排名后面是圆形头像（没设置过用占位图），底部「我的排名」行同样显示。
  */
 import { useCallback, useEffect, useState } from 'react'
 import { View, Text, Image, ScrollView } from '@tarojs/components'
@@ -11,6 +12,7 @@ import {
   GameId, LeaderboardData, ensureWeappLogin, errText, fetchGameLeaderboard, getStoredWeappUser,
 } from '../auth/weapp'
 import { compactNumber } from '../utils/format'
+import { avatarSrc } from '../utils/avatar'
 import './Leaderboard.scss'
 
 export interface LeaderboardSheetProps {
@@ -27,6 +29,8 @@ export interface LeaderboardSheetProps {
   onClose: () => void
   /** 用户在弹层里完成微信登录后回调，页面可借此刷新登录态。 */
   onLoggedIn?: () => void
+  /** 已登录用户点「编辑资料」打开头像昵称弹层；不传则不显示入口。 */
+  onEditProfile?: () => void
 }
 
 type BoardState =
@@ -38,6 +42,10 @@ const RankText = ({ rank }: { rank: number }) => (
   <Text className={`lbRank ${rank <= 3 ? 'podium' : ''}`}>{rank}</Text>
 )
 
+const Avatar = ({ path }: { path?: string }) => (
+  <Image className='lbAvatar' src={avatarSrc(path)} mode='aspectFill' />
+)
+
 const ScoreCell = ({ score, icon }: { score: number; icon?: string }) => (
   <View className='lbScore'>
     <Text>{compactNumber(score)}</Text>
@@ -46,7 +54,7 @@ const ScoreCell = ({ score, icon }: { score: number; icon?: string }) => (
 )
 
 export function LeaderboardSheet({
-  game, title, scoreLabel, emptyText, noRankText, scoreIcon, onClose, onLoggedIn,
+  game, title, scoreLabel, emptyText, noRankText, scoreIcon, onClose, onLoggedIn, onEditProfile,
 }: LeaderboardSheetProps) {
   const [state, setState] = useState<BoardState>({ status: 'loading' })
   const [busy, setBusy] = useState(false)
@@ -84,6 +92,8 @@ export function LeaderboardSheet({
   const me = data?.me ?? null
   const loggedIn = state.status === 'ready' ? state.loggedIn : !!getStoredWeappUser()
   const meInTop = !!data?.top.some((row) => row.me)
+  /** 本地会话里的当前用户：底部「我的排名」行的头像 / 昵称 */
+  const meUser = getStoredWeappUser()
 
   return (
     <View className='lbBackdrop' onClick={onClose}>
@@ -105,6 +115,8 @@ export function LeaderboardSheet({
 
         <View className='lbRowsHead'>
           <Text className='lbRank'>#</Text>
+          {/* 头像列：表头留空，和下面的行对齐 */}
+          <View />
           <Text>玩家</Text>
           <Text className='lbScoreLabel'>{scoreLabel}</Text>
         </View>
@@ -122,6 +134,7 @@ export function LeaderboardSheet({
             {data.top.map((row) => (
               <View key={`${row.rank}-${row.nickname}`} className={`lbRow ${row.me ? 'me' : ''}`}>
                 <RankText rank={row.rank} />
+                <Avatar path={row.avatarUrl} />
                 <Text className='lbName'>
                   {row.nickname}{row.me ? <Text className='lbYou'>（我）</Text> : null}
                 </Text>
@@ -135,8 +148,9 @@ export function LeaderboardSheet({
           {me && !meInTop && (
             <View className='lbRow me lbMyRow'>
               <RankText rank={me.rank} />
+              <Avatar path={meUser?.avatarUrl} />
               <Text className='lbName'>
-                {getStoredWeappUser()?.nickname ?? '我'}<Text className='lbYou'>（我）</Text>
+                {meUser?.nickname ?? '我'}<Text className='lbYou'>（我）</Text>
               </Text>
               <ScoreCell score={me.best.score} icon={scoreIcon} />
             </View>
@@ -158,6 +172,9 @@ export function LeaderboardSheet({
                   <Text>{busy ? '正在登录…' : '微信登录'}</Text>
                 </View>
               </>
+            )}
+            {state.status === 'ready' && loggedIn && onEditProfile && (
+              <View className='lbLinkBtn' onClick={onEditProfile}><Text>编辑资料</Text></View>
             )}
             {!!loginError && <Text className='lbError'>{loginError}</Text>}
           </View>

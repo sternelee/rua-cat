@@ -1,7 +1,7 @@
 /**
  * 小程序统一后端地址。
  *
- * 生产环境使用 HTTPS 域名，并需要加入微信后台的 request / downloadFile 合法域名。
+ * 生产环境使用 HTTPS 域名，并需要加入微信后台的 request / downloadFile / uploadFile 合法域名
  * 本地调试可临时改回 http://localhost:3000。
  */
 export const API_BASE = 'https://ruacat.leeapps.cn'

@@ -20,6 +20,8 @@ const SESSION_KEY = 'rua_weapp_session'
 /** 本地 token 离过期不足这么久时视为过期，避免拿着临界 token 发请求。 */
 const EXPIRY_MARGIN_MS = 60_000
 const REQUEST_TIMEOUT = 15000
+/** 上传头像可能比普通请求慢，单独放宽超时。 */
+const UPLOAD_TIMEOUT = 30000
 const SUBMISSION_ID_RE = /^[A-Za-z0-9_-]{8,64}$/
 
 // --- 接口数据类型（与后端 camelCase 字段一一对应） --------------------------------
@@ -27,6 +29,8 @@ const SUBMISSION_ID_RE = /^[A-Za-z0-9_-]{8,64}$/
 export interface WeappUser {
   id: string
   nickname: string
+  /** 头像：后端返回相对路径（/avatars/<uuid>.webp），空串表示还没设置；展示用 utils/avatar 的 avatarSrc() 拼完整地址。 */
+  avatarUrl: string
   createdAt: number
   lastLoginAt: number
 }
@@ -92,6 +96,8 @@ export type GameId = 'cat' | 'spcat' | 'brush'
 export interface LeaderboardRow {
   rank: number
   nickname: string
+  /** 头像相对路径，没设置过头像时为空串 */
+  avatarUrl: string
   score: number
   achievedAt: number
   me?: boolean
@@ -186,10 +192,17 @@ function readSession(): WeappSession | null {
       clearWeappSession()
       return null
     }
-    return { token, user: user as WeappUser, expiresAt }
+    return { token, user: normalizeUser(user as WeappUser), expiresAt }
   } catch {
     return null
   }
+}
+
+/**
+ * 补齐 avatarUrl：旧版本后端或旧本地会话里可能没有这个字段。
+ */
+function normalizeUser(raw: WeappUser): WeappUser {
+  return { ...raw, avatarUrl: typeof raw.avatarUrl === 'string' ? raw.avatarUrl : '' }
 }
 
 function writeSession(session: WeappSession) {
@@ -213,6 +226,17 @@ export function getStoredSession(): WeappSession | null {
 /** 当前已登录的微信用户；没有或已过期返回 null。 */
 export function getStoredWeappUser(): WeappUser | null {
   return readSession()?.user ?? null
+}
+
+/**
+ * 用最新的 user 覆盖本地会话里的 user（token / 过期时间不变）。
+ * 改完昵称、传完头像后调用，排行榜「我的排名」、账户页这些读本地会话的地方才会同步。
+ * 没有有效会话时什么也不做。
+ */
+export function updateStoredUser(user: WeappUser): void {
+  const session = readSession()
+  if (!session) return
+  writeSession({ ...session, user: normalizeUser(user) })
 }
 
 // --- 请求封装 -------------------------------------------------------------------
@@ -327,7 +351,7 @@ export function ensureWeappLogin(nickname?: string): Promise<WeappSession> {
     }
     const session: WeappSession = {
       token: data.token,
-      user: data.user,
+      user: normalizeUser(data.user),
       expiresAt: Number(data.expiresAt) || 0,
     }
     writeSession(session)
@@ -372,6 +396,70 @@ export function spcatMe(): Promise<SpcatMeResponse> {
 
 export function spcatFeed(): Promise<SpcatFeedResponse> {
   return weappRequest<SpcatFeedResponse>('/api/weapp/spcat/feed', { method: 'POST', data: {} })
+}
+
+// --- 资料 -----------------------------------------------------------------------
+
+/** 保存昵称；服务端返回完整 user，成功后同步写回本地会话。 */
+export async function updateProfile(nickname: string): Promise<WeappUser> {
+  const data = await weappRequest<{ user?: WeappUser }>('/api/weapp/profile', {
+    method: 'POST',
+    data: { nickname: nickname.trim() },
+  })
+  const saved = data?.user
+  if (!saved || typeof saved.id !== 'string') {
+    throw new WeappApiError('保存资料返回了异常数据，请稍后重试。')
+  }
+  const user = normalizeUser(saved)
+  updateStoredUser(user)
+  return user
+}
+
+/** uploadFile 返回的响应体是文本，这里解析成对象；不是 JSON 时返回 null。 */
+function parseBody(data: unknown): Record<string, unknown> | null {
+  if (data && typeof data === 'object') return data as Record<string, unknown>
+  if (typeof data !== 'string' || !data.trim()) return null
+  try {
+    const parsed = JSON.parse(data)
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 上传头像（multipart，字段名 avatar），返回服务端的相对路径（如 /avatars/xxx.webp）。
+ *
+ * 上传是 multipart，不能走 weappRequest（JSON），单独带 Bearer；
+ * 401 同样清掉本地会话并抛 WeappUnauthorizedError。
+ */
+export async function uploadAvatar(filePath: string): Promise<string> {
+  const session = readSession()
+  if (!session) throw new WeappUnauthorizedError('请先登录。')
+  let res: { statusCode: number; data?: unknown }
+  try {
+    res = await Taro.uploadFile({
+      url: `${API_BASE}/api/weapp/avatar`,
+      filePath,
+      name: 'avatar',
+      header: { Authorization: `Bearer ${session.token}` },
+      timeout: UPLOAD_TIMEOUT,
+    })
+  } catch {
+    throw new WeappApiError('网络不太顺畅，请稍后重试。')
+  }
+  if (res.statusCode === 401) {
+    clearWeappSession()
+    throw new WeappUnauthorizedError(responseMessage(res) || undefined)
+  }
+  if (res.statusCode < 200 || res.statusCode >= 300) {
+    throw new WeappApiError(responseMessage(res) || '头像上传失败，请稍后重试。', res.statusCode)
+  }
+  const avatarUrl = parseBody(res.data)?.avatarUrl
+  if (typeof avatarUrl !== 'string' || !avatarUrl) {
+    throw new WeappApiError('头像上传返回了异常数据，请稍后重试。', res.statusCode)
+  }
+  return avatarUrl
 }
 
 // --- 提交标识 -------------------------------------------------------------------
