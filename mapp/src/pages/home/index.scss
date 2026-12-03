@@ -88,6 +88,11 @@ $night-focus: #d8b98d;
   background: radial-gradient(ellipse at 50% 10%, #f6ebe0 0%, #e5d2be 55%, #c9b5a1 100%);
 }
 
+// 猫咪拼拼乐：木地板 + 粉色地毯（与游戏内棋盘配色一致）
+.home-card-catomino .home-art {
+  background: radial-gradient(ellipse at 50% 30%, #f4979c 0%, #df9f62 55%, #b87a45 100%);
+}
+
 .home-card-videos .home-art {
   background: radial-gradient(ellipse at 50% 20%, #243149 0%, #101722 60%, #070a10 100%);
 }

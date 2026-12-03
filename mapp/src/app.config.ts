@@ -17,6 +17,11 @@ export default defineAppConfig({
       root: 'packages/room',
       // 喵喵小屋（three-platformize 体量不小，同样放分包）
       pages: ['pages/index/index']
+    },
+    {
+      root: 'packages/catomino',
+      // 猫咪拼拼乐（20 关关卡数据 + 2D canvas 引擎，单独分包）
+      pages: ['pages/index/index']
     }
   ],
   window: {
