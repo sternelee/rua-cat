@@ -91,7 +91,7 @@ export interface SpcatFeedResponse {
   best: SpcatBest
 }
 
-export type GameId = 'cat' | 'spcat' | 'brush'
+export type GameId = 'cat' | 'spcat' | 'brush' | 'catomino'
 
 export interface LeaderboardRow {
   rank: number

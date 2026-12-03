@@ -28,7 +28,7 @@ struct GameSpec {
     unit: &'static str,
 }
 
-const GAMES: [GameSpec; 3] = [
+const GAMES: [GameSpec; 4] = [
     GameSpec {
         id: "cat",
         name: "撸猫模拟器",
@@ -43,6 +43,11 @@ const GAMES: [GameSpec; 3] = [
         id: "brush",
         name: "刷猫挑战",
         unit: "分",
+    },
+    GameSpec {
+        id: "catomino",
+        name: "猫咪拼拼乐",
+        unit: "关",
     },
 ];
 
@@ -496,6 +501,7 @@ mod tests {
         assert!(game_spec("cat").is_some());
         assert!(game_spec("spcat").is_some());
         assert!(game_spec("brush").is_some());
+        assert!(game_spec("catomino").is_some());
         assert!(game_spec("CAT").is_none());
         assert!(game_spec("../cat").is_none());
         assert!(game_spec("").is_none());

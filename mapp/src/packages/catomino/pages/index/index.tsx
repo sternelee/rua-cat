@@ -11,10 +11,12 @@
  * - 没有 hover：点一下猫就显示检查器，点空白处收起；
  * - 弹窗里的长列表靠手指上下拖动滚动，触摸先走引擎的命中测试，不会穿透到棋盘；
  * - 进度用 Taro 存储（key = catomino_progress）保存通关关卡与星级连胜；
+ * - 排行榜（components/Leaderboard）：分数 = 累计通关数（猫窝）。每通一关，若刷新
+ *   个人纪录就后台 POST /api/games/catomino/scores，失败不阻塞游戏，下次破纪录自然重试；
  * - 生命周期：useDidHide 停 rAF + 挂起音频，useDidShow 恢复，useUnload 停 rAF / 关
  *   AudioContext / 清定时器 —— 离开页面不留声音和定时器。
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, Text, View } from '@tarojs/components'
 import Taro, { useDidHide, useDidShow, useShareAppMessage, useUnload } from '@tarojs/taro'
 import { LEVELS } from '../../engine/data'
@@ -23,6 +25,16 @@ import type { CatominoGame, HudState, ProgressState } from '../../engine/game'
 import { CatAudio } from '../../engine/audio'
 import { css, goHome, safeInset } from '../../../../utils/inset'
 import { pixelRatio, windowInfo } from '../../../../utils/system'
+import {
+  WeappUser,
+  ensureWeappLogin,
+  fetchGameLeaderboard,
+  getStoredWeappUser,
+  newSubmissionId,
+  submitGameScore,
+} from '../../../../auth/weapp'
+import { LeaderboardSheet } from '../../../../components/Leaderboard'
+import { ProfileSheet, needsProfile } from '../../../../components/ProfileSheet'
 import './index.scss'
 
 const PROGRESS_KEY = 'catomino_progress'
@@ -96,6 +108,13 @@ export default function Catomino() {
   const [hud, setHud] = useState<HudState>(() => initialHud(getInitialProgress()))
   const [muted, setMuted] = useState(false)
   const [error, setError] = useState('')
+  /** 排行榜：showBoard 控制弹层；boardKey 用于资料保存后强制重拉 */
+  const [showBoard, setShowBoard] = useState(false)
+  const [boardKey, setBoardKey] = useState(0)
+  const [showProfile, setShowProfile] = useState(false)
+  const [profileUser, setProfileUser] = useState<WeappUser | null>(null)
+  /** 已上传到排行榜的通关数（服务端 best 或本机提交成功的较大者） */
+  const uploadedRef = useRef(0)
 
   const gameRef = useRef<CatominoGame | null>(null)
   const audioRef = useRef<CatAudio | null>(null)
@@ -165,6 +184,8 @@ export default function Catomino() {
               onProgress: (next) => {
                 progressRef.current = next
                 saveProgress(next)
+                // 通关数 = 排行榜分数，破纪录就后台同步（引擎只在通关时回调）
+                syncScore(next.completedLevels.length)
               },
             },
           })
@@ -293,6 +314,65 @@ export default function Catomino() {
     if (!next) audio.playPop(440)
   }
 
+  // --- 排行榜 -------------------------------------------------------------------
+  /** 已登录时拉一次服务端最高纪录，作为「是否破纪录」的基准 */
+  const loadServerBest = useCallback(async () => {
+    if (!getStoredWeappUser()) return
+    try {
+      const data = await fetchGameLeaderboard('catomino')
+      const score = data.me?.best.score ?? 0
+      if (score > uploadedRef.current) uploadedRef.current = score
+    } catch {
+      /* 网络失败不阻塞游戏，按本机纪录继续 */
+    }
+  }, [])
+
+  useEffect(() => {
+    loadServerBest()
+  }, [loadServerBest])
+
+  /**
+   * 通关后同步成绩：分数 = 累计通关数，只在刷新个人纪录时上传。
+   * 失败静默 —— uploadedRef 没更新，下次破纪录会自然重试。
+   */
+  const syncScore = useCallback(async (cleared: number) => {
+    if (cleared <= uploadedRef.current) return
+    try {
+      await ensureWeappLogin()
+      const result = await submitGameScore('catomino', {
+        score: cleared,
+        clientTs: Date.now(),
+        submissionId: newSubmissionId(),
+      })
+      uploadedRef.current = result.best.score
+    } catch {
+      /* 登录/网络失败就跳过，不打扰通关 */
+    }
+  }, [])
+
+  const openProfile = () => {
+    const user = getStoredWeappUser()
+    if (!user) return
+    setProfileUser(user)
+    setShowProfile(true)
+  }
+
+  /** 打开排行榜；资料没完善时顺带弹资料层，可直接关掉跳过 */
+  const openBoard = () => {
+    setShowBoard(true)
+    if (needsProfile(getStoredWeappUser())) openProfile()
+  }
+
+  const onProfileDone = () => {
+    setShowProfile(false)
+    setBoardKey((k) => k + 1)
+  }
+
+  const onBoardLoggedIn = () => {
+    loadServerBest()
+    if (needsProfile(getStoredWeappUser())) openProfile()
+  }
+
   return (
     <View className='catomino' style={css({ paddingTop: `${inset.top}px` })}>
       {/* ---- 顶部 HUD：唯一压在画布外/上的普通 View（在 canvas 上方的 flex 区，不遮挡） ---- */}
@@ -322,6 +402,9 @@ export default function Catomino() {
           <Text className='stat'>
             星级连胜 <Text className='stat-star'>★ {hud.streak}</Text>
           </Text>
+          <Text className='stat'>
+            已通关卡 <Text className='stat-strong'>{progressRef.current.completedLevels.length}</Text>
+          </Text>
         </View>
 
         <View className='bar-tools'>
@@ -339,6 +422,9 @@ export default function Catomino() {
           </View>
           <View className='tool' onClick={resetLevel}>
             <Text>↺ 重置</Text>
+          </View>
+          <View className='tool' onClick={openBoard}>
+            <Text>🏆 排行榜</Text>
           </View>
           <View className='tool' onClick={toggleSound}>
             <Text>{muted ? '🔇' : '🔊'}</Text>
@@ -362,6 +448,28 @@ export default function Catomino() {
           </View>
         )}
       </View>
+
+      {showBoard && (
+        <LeaderboardSheet
+          key={boardKey}
+          game='catomino'
+          title='拼拼乐排行榜'
+          scoreLabel='关'
+          emptyText='还没有人上榜，来当第一只安顿好所有猫的人。'
+          noRankText='还没有成绩，先通一关吧。'
+          onLoggedIn={onBoardLoggedIn}
+          onClose={() => setShowBoard(false)}
+          onEditProfile={openProfile}
+        />
+      )}
+
+      {showProfile && profileUser && (
+        <ProfileSheet
+          user={profileUser}
+          onDone={onProfileDone}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
     </View>
   )
 }

@@ -970,7 +970,7 @@ export function createCatominoGame(options: GameOptions): CatominoGame {
       cat.squishY = 1.18
       evaluateAllDemands()
 
-      // 暴躁猫 / 吵闹猫相邻：当场弹飞（预告片同款判定）
+      // 暴躁猫 / 吵闹猫相邻：当场弹飞
       if (!cat.demandMet && (cat.trait === 'grumpy' || cat.trait === 'noisy')) {
         const conflictCat = state.cats.find(
           (o) =>

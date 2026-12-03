@@ -143,8 +143,8 @@ export interface LevelDef {
 export const LEVELS: LevelDef[] = [
   {
     id: 1,
-    title: "阳光粉红地毯（预告片同款）",
-    subtitle: "重现预告片经典 4×4 谜题：别让暴躁炭灰猫挨着吵闹橘猫！",
+    title: "阳光粉红地毯",
+    subtitle: "经典 4×4 谜题：别让暴躁炭灰猫挨着吵闹橘猫！",
     theme: "living",
     rows: 4,
     cols: 4,
@@ -154,7 +154,7 @@ export const LEVELS: LevelDef[] = [
     hazardCells: [],
     clutter: [],
     expansion: null,
-    hint: "预告片里玩家一直把橘猫 Cheddar 塞进 (1,2) 空位却被炭灰猫 Grumpkin 弹出！试着点「↻ 旋转」把黑长猫 Shadow 转成横放、拖到最底行，再把 Grumpkin 移到左上角，让 Cheddar 远离它吧。",
+    hint: "别把橘猫 Cheddar 塞进 (1,2) 空位——会被炭灰猫 Grumpkin 弹出来！试着点「↻ 旋转」把黑长猫 Shadow 转成横放、拖到最底行，再把 Grumpkin 移到左上角，让 Cheddar 远离它吧。",
     cats: [
       { id: "shadow", name: "Shadow 黑长猫", shape: [[0,0],[1,0],[2,0],[3,0]], coat: "#1e1b24", belly: "#2d2836", stripe: null, eyes: "#fbbf24", trait: "chill", voiceFreq: 310, startOffset: [5,0.2] },
       { id: "grumpkin", name: "Grumpkin 炭灰猫", shape: [[0,0],[1,0],[2,0],[2,1]], coat: "#4a4443", belly: "#625a58", stripe: "#363130", eyes: "#f97316", trait: "grumpy", voiceFreq: 240, startOffset: [-1.7,2.8] },
