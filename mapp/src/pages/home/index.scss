@@ -83,6 +83,10 @@ $night-focus: #d8b98d;
 .home-card-brush .home-art {
   background: radial-gradient(ellipse at 50% -10%, #3a2415 0%, #1b1009 60%, #0d0704 100%);
 }
+// 喵喵小屋：奶咖色房间光（与游戏内 scene.background #f6ebe0 一致）
+.home-card-room .home-art {
+  background: radial-gradient(ellipse at 50% 10%, #f6ebe0 0%, #e5d2be 55%, #c9b5a1 100%);
+}
 
 .home-card-videos .home-art {
   background: radial-gradient(ellipse at 50% 20%, #243149 0%, #101722 60%, #070a10 100%);

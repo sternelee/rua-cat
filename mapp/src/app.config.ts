@@ -12,6 +12,11 @@ export default defineAppConfig({
       root: 'packages/brush',
       // 注意：路径要带最后一层 index，和 src/packages/brush/pages/index/index.tsx 对齐
       pages: ['pages/index/index']
+    },
+    {
+      root: 'packages/room',
+      // 喵喵小屋（three-platformize 体量不小，同样放分包）
+      pages: ['pages/index/index']
     }
   ],
   window: {

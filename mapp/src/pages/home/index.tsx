@@ -6,7 +6,7 @@ import { CAT_ASSET_BASE, ENTRY_ASSET_BASE } from '../../config'
 import './index.scss'
 
 type Entry = {
-  id: 'rua' | 'spcat' | 'brush' | 'videos'
+  id: 'rua' | 'spcat' | 'brush' | 'room' | 'videos'
   title: string
   subtitle: string
   image: string
@@ -33,6 +33,12 @@ const ENTRIES: Entry[] = [
     image: `${ENTRY_ASSET_BASE}/brush.webp`,
   },
   {
+    id: 'room',
+    title: '喵喵小屋',
+    subtitle: '写实 3D 猫咪房间，摸猫、喂食、逗猫',
+    image: `${CAT_ASSET_BASE}/thumb/ragdoll.webp`,
+  },
+  {
     id: 'videos',
     title: '猫视频',
     subtitle: '随机看猫咪视频，上下滑动切换',
@@ -44,6 +50,7 @@ const URLS: Record<Entry['id'], string> = {
   rua: '/pages/index/index',
   spcat: '/pages/spcat/index',
   brush: '/packages/brush/pages/index/index',
+  room: '/packages/room/pages/index/index',
   videos: '/pages/videos/index',
 }
 

@@ -1,0 +1,48 @@
+/**
+ * 喵喵小屋页面样式。
+ *
+ * 整个界面都画在 webgl 画布内部（engine/hud.ts），所以这里只留：
+ * - 画布铺满全屏（触摸事件挂在 .stage 上）
+ * - 一个透明的原生 Input，盖在画布「输入框」的位置，只负责拉起键盘
+ *
+ * 为什么不用 DOM / cover-view 做 HUD：webgl canvas 是原生组件，真机上压在一切
+ * webview 内容之上；cover-view 在不同机型上表现也不稳定。全部画进画布最稳。
+ */
+
+.room {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #1f1916;
+}
+
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+}
+
+.room-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* 透明输入框：位置由页面按 engine.getInputRect() 内联设置 */
+.type-box {
+  position: absolute;
+  z-index: 3;
+  opacity: 0.02;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: transparent;
+}
