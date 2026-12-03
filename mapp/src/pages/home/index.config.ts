@@ -1,8 +1,8 @@
 export default definePageConfig({
   navigationStyle: 'custom',
   navigationBarTitleText: '猫咪小游戏',
-  // 入口卡片变多之后要能滚动，别再锁滚动
-  // disableScroll: true,
+  // 抽卡式布局一屏放得下，锁滚动避免橡皮筋回弹
+  disableScroll: true,
   backgroundColor: '#fbf5ec',
   backgroundColorTop: '#fbf5ec',
   backgroundColorBottom: '#fbf5ec'

@@ -1,188 +1,208 @@
 $paper: #fbf5ec;
 $ink: #413024;
 $edge: #d9cfc1;
-$cloth: #ddcbb2;
-$cloth-deep: #cdb38f;
-$focus: #925b36;
 $muted: #756456;
-$night: #101722;
-$night-card: #1b2430;
-$night-edge: #2a3646;
-$night-ink: #ecdfd0;
-$night-muted: #8e8172;
-$night-focus: #d8b98d;
+$card: #fffaf3;
+
+/**
+ * 首页：手持抽卡式入口。
+ * 一屏放下，不需要滚动：中间大卡 + 两侧露出的「手牌」，Swiper 左右切换。
+ */
 
 .home {
-  min-height: 100vh;
+  height: 100vh;
   box-sizing: border-box;
-  padding: 20rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
+  /* 标题 + 卡扇 + 滑点作为一组整体垂直居中 */
   justify-content: center;
-  gap: 28rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  overflow: hidden;
   background: $paper;
   color: $ink;
 }
 
 .home-header {
+  flex: none;
   text-align: center;
+  padding: 10rpx 0 6rpx;
 }
 
 .home-title {
+  display: block;
   font-size: 40rpx;
   font-weight: 600;
   letter-spacing: 2rpx;
 }
 
-.home-list {
-  display: flex;
-  flex-direction: column;
-  gap: 28rpx;
+.home-hint {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: $muted;
+  opacity: 0.85;
 }
 
-.home-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 24rpx;
-  padding: 24rpx 28rpx 24rpx 24rpx;
-  border-radius: 36rpx;
-  background: #f6efe3;
-  border: 2rpx solid $edge;
-  box-shadow: 0 10rpx 30rpx rgba(65, 48, 36, 0.08);
-  overflow: hidden;
+/* ---- 卡扇 ---- */
 
-  &:active {
-    transform: scale(0.985);
-    background: #f1e8d9;
-  }
+.fan {
+  /* 不再 flex: 1 吃掉剩余空间：给一个基准高度让卡片自然居中，
+     矮屏（横屏）允许收缩，避免溢出 */
+  flex: 0 1 720rpx;
+  min-height: 0;
+  width: 100%;
 }
 
-// 左侧「舞台」：与各自页面一致的底色
-.home-art {
-  flex: none;
-  width: 220rpx;
-  height: 160rpx;
-  border-radius: 26rpx;
-  overflow: hidden;
+/* 卡片在 SwiperItem 里垂直居中，不再撑满整个高度 */
+.fan-item {
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.home-card-rua .home-art {
-  background: $cloth
-    radial-gradient(at 60% 40%, rgba(255, 255, 255, 0.35), transparent 70%);
-}
-
-.home-card-spcat .home-art {
-  background: linear-gradient(160deg, #f6dcc3, #e9c19b 60%, #d7a477);
-}
-
-// 刷猫：暗棕放射背景，和游戏页一致
-.home-card-brush .home-art {
-  background: radial-gradient(ellipse at 50% -10%, #3a2415 0%, #1b1009 60%, #0d0704 100%);
-}
-// 喵喵小屋：奶咖色房间光（与游戏内 scene.background #f6ebe0 一致）
-.home-card-room .home-art {
-  background: radial-gradient(ellipse at 50% 10%, #f6ebe0 0%, #e5d2be 55%, #c9b5a1 100%);
-}
-
-// 猫咪拼拼乐：木地板 + 粉色地毯（与游戏内棋盘配色一致）
-.home-card-catomino .home-art {
-  background: radial-gradient(ellipse at 50% 30%, #f4979c 0%, #df9f62 55%, #b87a45 100%);
-}
-
-.home-card-videos .home-art {
-  background: radial-gradient(ellipse at 50% 20%, #243149 0%, #101722 60%, #070a10 100%);
-}
-
-.home-image {
-  width: 100%;
-  height: 100%;
-}
-
-.home-text {
-  flex: 1;
-  min-width: 0;
+.fan-card {
+  /* 固定高度：内容（图 + 名字 + 简介 + 按钮）放得下即可；
+     矮屏（横屏）用 max-height 夹住，不会溢出 */
+  height: 660rpx;
+  max-height: 100%;
+  margin: 0 14rpx;
+  border-radius: 40rpx;
+  background: $card;
+  border: 2rpx solid $edge;
+  box-shadow: 0 18rpx 44rpx rgba(65, 48, 36, 0.16);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
+  box-sizing: border-box;
+  /* 默认是「捏在手里的牌」：小一点、往下沉、半透明 */
+  transform: scale(0.84) translateY(26rpx);
+  opacity: 0.78;
+  transition: transform 0.26s ease, opacity 0.26s ease;
 }
 
-.home-name {
+/* 左右两侧的牌各向外偏一点，像扇形展开的手牌 */
+.fan-card.is-left {
+  transform: scale(0.84) rotate(-7deg) translateY(26rpx);
+}
+
+.fan-card.is-right {
+  transform: scale(0.84) rotate(7deg) translateY(26rpx);
+}
+
+.fan-card.is-active {
+  transform: scale(1) rotate(0deg);
+  opacity: 1;
+}
+
+.fan-art {
+  position: relative;
+  flex: none;
+  height: 52%;
+  overflow: hidden;
+}
+
+.fan-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fan-emoji {
+  position: absolute;
+  right: 20rpx;
+  bottom: 20rpx;
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255, 250, 243, 0.94);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 34rpx;
-  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(65, 48, 36, 0.18);
 }
 
-.home-desc {
+.fan-body {
+  flex: 1;
+  min-height: 0;
+  padding: 24rpx 28rpx 26rpx;
+  display: flex;
+  flex-direction: column;
+}
+
+.fan-name {
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.fan-desc {
+  margin-top: 10rpx;
+  flex: 1;
   font-size: 24rpx;
   line-height: 1.5;
   color: $muted;
 }
 
-.home-arrow {
+.fan-cta {
+  align-self: flex-start;
+  margin-top: 14rpx;
+  padding: 10rpx 30rpx;
+  border-radius: 999rpx;
+  background: $ink;
+  color: #fff9f0;
+  font-size: 24rpx;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* ---- 指示点 ---- */
+
+.dots {
   flex: none;
-  font-size: 44rpx;
-  color: $muted;
-  opacity: 0.6;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14rpx;
+  padding: 18rpx 0 8rpx;
 }
 
-.home-foot {
-  text-align: center;
-  font-size: 20rpx;
-  color: $muted;
-  opacity: 0.8;
+.dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: #d8c7b2;
+  transition: width 0.2s ease, background-color 0.2s ease;
 }
 
-/* 横屏：两张卡片并排 */
-@media (orientation: landscape) {
-  .home {
-    min-height: 0;
-    height: 100vh;
-    gap: 2vh;
-    padding: 1.6vh 3vw calc(1.6vh + env(safe-area-inset-bottom));
-  }
+.dot-on {
+  width: 32rpx;
+  border-radius: 999rpx;
+  background: $ink;
+}
 
-  .home-title {
-    font-size: 3.2vh;
-  }
+/* ---- 每个游戏的艺术区底色（与游戏内配色一致；home-card-* 和 .fan-art 在同一元素上） ---- */
 
-  .home-list {
-    flex-direction: row;
-    justify-content: center;
-    gap: 2vw;
-  }
+.home-card-rua {
+  background: radial-gradient(ellipse at 60% 40%, #fff3e2 0%, #e8d3b8 70%, #d9c3a4 100%);
+}
 
-  .home-card {
-    flex: 1;
-    max-width: 23vw;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1.4vh;
-    padding: 1.6vh;
-    border-radius: 2.4vh;
-  }
+.home-card-spcat {
+  background: linear-gradient(160deg, #f6dcc3, #e9c19b 60%, #d7a477);
+}
 
-  .home-art {
-    width: 100%;
-    height: 30vh;
-    border-radius: 1.8vh;
-  }
+.home-card-brush {
+  background: radial-gradient(ellipse at 50% -10%, #3a2415 0%, #1b1009 60%, #0d0704 100%);
+}
 
-  .home-name {
-    font-size: 2.6vh;
-  }
+.home-card-room {
+  background: radial-gradient(ellipse at 50% 10%, #f6ebe0 0%, #e5d2be 55%, #c9b5a1 100%);
+}
 
-  .home-desc {
-    font-size: 1.9vh;
-  }
+.home-card-catomino {
+  background: radial-gradient(ellipse at 50% 30%, #f4979c 0%, #df9f62 55%, #b87a45 100%);
+}
 
-  .home-arrow {
-    display: none;
-  }
-
-  .home-foot {
-    font-size: 1.6vh;
-  }
+.home-card-videos {
+  background: radial-gradient(ellipse at 50% 20%, #243149 0%, #101722 60%, #070a10 100%);
 }
