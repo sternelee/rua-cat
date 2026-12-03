@@ -2,7 +2,7 @@
   "miniprogramRoot": "./dist",
   "projectname": "mapp",
   "description": "撸猫模拟器 + 红薯猫",
-  "appid": "wx8611a403d496e47c",
+  "appid": "wx1b925896c27d57ba",
   "setting": {
     "urlCheck": false,
     "es6": false,
