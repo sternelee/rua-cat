@@ -21,3 +21,4 @@ backend/public/avatars/
 # 猫视频文件较大，目录保留但不默认提交素材
 backend/videos/*
 !backend/videos/README.md
+.env
