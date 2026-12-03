@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { View, Text, Image, Canvas } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
 import { endpoints, Stats } from '../../spcat/api'
 import {
   SpcatBest,
@@ -516,6 +516,11 @@ export default function Index() {
       clearInterval(statsTimer)
       clearInterval(tickTimer)
       clearInterval(idleTimer)
+      // 定时器不随页面卸载销毁：抢夺哀叫的 interval 漏清会在主页一直叫
+      if (stealMeow.current.t) clearTimeout(stealMeow.current.t)
+      if (stealMeow.current.i) clearInterval(stealMeow.current.i)
+      stealMeow.current = { t: null, i: null }
+      if (eatTimer.current) clearTimeout(eatTimer.current)
       engineRef.current?.destroy()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -528,6 +533,11 @@ export default function Index() {
       statsSeq.current = null
       refreshMe()
     }
+  })
+
+  // 退到后台 / 被其他页面盖住时把呼噜声归零，回来继续摸会重新起
+  useDidHide(() => {
+    audio.purr(0)
   })
 
   const savePrefs = (patch: Record<string, string>) => {

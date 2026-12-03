@@ -18,7 +18,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Canvas, Image, Text, View } from '@tarojs/components'
-import Taro, { useDidHide, useDidShow, useShareAppMessage } from '@tarojs/taro'
+import Taro, { useDidHide, useDidShow, useShareAppMessage, useUnload } from '@tarojs/taro'
 import { createGame } from '../../engine/engine'
 import { ASSETS, PHASE, TUNING, assetCandidates } from '../../engine/config'
 import { createRenderer } from '../../render'
@@ -409,6 +409,12 @@ export default function Brush() {
   useDidHide(() => {
     gameRef.current?.pointerUp()
     stopLoop()
+    audio.stopAll()
+  })
+
+  // 回主页是 navigateBack（页面卸载），不会触发 useDidHide。
+  // 结算音乐是循环播放的，不在这里收尾就会跟着回主页。
+  useUnload(() => {
     audio.stopAll()
   })
 
