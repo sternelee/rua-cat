@@ -43,13 +43,14 @@ const ENTRIES: Entry[] = [
     image: `${ENTRY_ASSET_BASE}/brush.webp`,
     emoji: '🖌️',
   },
-  {
-    id: 'room',
-    title: '喵喵小屋',
-    subtitle: '写实 3D 猫咪房间，摸猫、喂食、逗猫',
-    image: `${CAT_ASSET_BASE}/thumb/ragdoll.webp`,
-    emoji: '🏠',
-  },
+  // 审核期暂时隐藏：猫视频过不了审，喵喵小屋一起下掉。恢复时取消注释。
+  // {
+  //   id: 'room',
+  //   title: '喵喵小屋',
+  //   subtitle: '写实 3D 猫咪房间，摸猫、喂食、逗猫',
+  //   image: `${CAT_ASSET_BASE}/thumb/ragdoll.webp`,
+  //   emoji: '🏠',
+  // },
   {
     id: 'catomino',
     title: '猫咪拼拼乐',
@@ -57,13 +58,13 @@ const ENTRIES: Entry[] = [
     image: `${CAT_ASSET_BASE}/thumb/saba.webp`,
     emoji: '🧩',
   },
-  {
-    id: 'videos',
-    title: '猫视频',
-    subtitle: '随机看猫咪视频，上下滑动切换',
-    image: `${CAT_ASSET_BASE}/thumb/mugi.webp`,
-    emoji: '🎬',
-  },
+  // {
+  //   id: 'videos',
+  //   title: '猫视频',
+  //   subtitle: '随机看猫咪视频，上下滑动切换',
+  //   image: `${CAT_ASSET_BASE}/thumb/mugi.webp`,
+  //   emoji: '🎬',
+  // },
 ]
 
 const URLS: Record<Entry['id'], string> = {
